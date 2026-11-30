@@ -24,7 +24,7 @@
   // a response shaped by the previous code (worker/index.ts, snapshot middleware).
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
-    "META_APP_ID": "2206600029921100",
+    "META_APP_ID": "3048896668590618",
     "META_AD_ACCOUNT_ID": "act_2930078677198801",
     "META_GRAPH_VERSION": "v26.0",
     // Zero Trust team domain. While empty, the app refuses to connect Meta. ACCESS_AUD
@@ -72,7 +72,7 @@
         }
       ],
       "vars": {
-        "META_APP_ID": "2206600029921100",
+        "META_APP_ID": "3048896668590618",
         "META_AD_ACCOUNT_ID": "act_2930078677198801",
         "META_GRAPH_VERSION": "v26.0",
         "ACCESS_TEAM_DOMAIN": "tiny-band-a384.cloudflareaccess.com",
