@@ -274,7 +274,7 @@ posts.forEach((p, i) => {
 // start. Numbers derived without rand(), so the rest of the sample is unchanged.
 {
   const bfDays: string[] = [];
-  for (let d = 0; isoDay(d) >= BFCM.from; d++) if (isoDay(d) <= BFCM.to) bfDays.push(isoDay(d));
+  for (let d = 0; isoDay(d) >= BFCM.from; d++) if (!BFCM.to || isoDay(d) <= BFCM.to) bfDays.push(isoDay(d));
   const sets = [
     ...[1, 2, 3, 4, 5].map((n) => `Statics | Early Black Friday | Batch #${n}`),
     ...[1, 2, 3].map((n) => `Statics | Black Friday | Batch #${n}`),

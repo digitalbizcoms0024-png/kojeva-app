@@ -3,12 +3,15 @@
 import type { BfcmDay } from "./api.ts";
 import { addTotals, cpa, meetsTargets, roas, ZERO_TOTALS, type Targets, type Totals } from "./metrics.ts";
 
-/** The promo: ads in a campaign whose name contains this (any case), on these days. */
+/**
+ * The promo: ads in a campaign whose name contains this (any case), from `from`. No fixed end (owner, Dec 2:
+ * the campaign ran past Dec 1): the page follows it up to the latest synced day. Set `to` to a day to stop there.
+ */
 export const BFCM = {
   campaign: "Promo | BFCM",
   label: "CBO | Promo | BFCM",
   from: "2026-11-08",
-  to: "2026-12-01",
+  to: null as string | null,
   /** Days marked on the daily chart. */
   days: [
     { date: "2026-11-27", label: "Black Friday" },
@@ -74,9 +77,14 @@ const shift = (d: string, n: number) => {
   return x.toISOString().slice(0, 10);
 };
 
+/** The promo's last day so far: the latest synced day, or `BFCM.to` once that's set and passed. */
+export function bfcmEnd(latest: string): string {
+  return BFCM.to && latest > BFCM.to ? BFCM.to : latest;
+}
+
 /** The days a view covers, by the latest synced day (kept inside the promo). */
 export function bfcmWindow(view: BfcmView, latest: string): [string, string] {
-  const end = latest > BFCM.to ? BFCM.to : latest;
+  const end = bfcmEnd(latest);
   if (view === "promo") return [BFCM.from, end];
   if (view === "last3") return [shift(end, -2), end];
   if (view === "latest") return [end, end];

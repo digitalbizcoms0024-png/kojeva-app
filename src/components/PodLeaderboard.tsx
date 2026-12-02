@@ -226,7 +226,7 @@ function Leaderboard({
 }
 
 /** Tiers from highest, on the leaderboard. */
-const TIER_ORDER: WinnerTier[] = ["breakthrough", "spend", "kpi"];
+export const TIER_ORDER: WinnerTier[] = ["breakthrough", "spend", "kpi"];
 
 /** The score's three parts, in the bar's order, in neutral shades (pod and status colors are reserved). */
 const SCORE_PARTS = [
@@ -237,11 +237,11 @@ const SCORE_PARTS = [
 
 /** A 100-point bar beside the score: each part's points as a segment (2px apart), the rest left empty. */
 /** "Winners 17 of 50 · Spend 2 of 20 · ROAS 21 of 30". */
-function scoreTip(score: PodScore, targets: Targets): string {
+export function scoreTip(score: PodScore, targets: Targets): string {
   return SCORE_PARTS.map((p) => `${p.label} ${Math.round(score[p.key])} of ${targets[p.weight]}`).join(" · ");
 }
 
-function ScoreBar({ score, targets }: { score: PodScore; targets: Targets }) {
+export function ScoreBar({ score, targets }: { score: PodScore; targets: Targets }) {
   const tip = scoreTip(score, targets);
   return (
     <div className="hidden h-2 w-36 gap-0.5 bg-surface-2 sm:flex" role="img" aria-label={tip}>

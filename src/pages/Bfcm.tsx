@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { BfcmAd, BfcmAdset, BfcmDay, BfcmResponse, MetaResponse } from "../../shared/api.ts";
 import { podById } from "../../shared/taxonomy.ts";
-import { BFCM, BFCM_GENERAL, bfcmCall, BFCM_EARLY_DOLLARS, BFCM_JUDGE_DOLLARS, bfcmSum, bfcmWindow, type BfcmAction, type BfcmTotals, type BfcmView } from "../../shared/bfcm.ts";
-import { addTotals, cpa, ctr, roas, ZERO_TOTALS, type Targets, type Totals } from "../../shared/metrics.ts";
+import { BFCM, BFCM_GENERAL, bfcmCall, bfcmEnd, BFCM_EARLY_DOLLARS, BFCM_JUDGE_DOLLARS, bfcmSum, bfcmWindow, type BfcmAction, type BfcmTotals, type BfcmView } from "../../shared/bfcm.ts";
+import { addTotals, countTiers, cpa, ctr, isHit, podScores, roas, TIER_LABELS, ZERO_TOTALS, type HitStatus, type PodScore, type Targets, type TierCounts, type Totals, type WinnerTier } from "../../shared/metrics.ts";
+import { ScoreBar, scoreTip, TIER_ORDER } from "../components/PodLeaderboard.tsx";
 import { useApi } from "../api.ts";
 import { FrequencyValue } from "../components/PodReach.tsx";
 import { HeaderControls } from "../components/HeaderControls.tsx";
 import { TrendCharts } from "../components/TrendCharts.tsx";
-import { CpaValue, CsvButton, Empty, LoadError, PageHeader, PodChip, PodSwatch, RoasValue, SectionTitle, Segmented, Stat, Tag, Thumb } from "../components/ui.tsx";
+import { CpaValue, CsvButton, Empty, HitBadge, Icon, LoadError, PageHeader, PodChip, PodSwatch, RoasValue, SectionTitle, Segmented, Stat, Tag, Thumb } from "../components/ui.tsx";
 import { dollars, downloadCsv, int, money, pct, shortDate } from "../format.ts";
 
 type View = BfcmView;
@@ -42,7 +43,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
   const [view, setView] = useState<View>("promo");
   const [sort, setSort] = useState<Sort>("spend");
   const t = meta.targets;
-  const latest = data?.latest && data.latest > BFCM.to ? BFCM.to : (data?.latest ?? null);
+  const latest = data?.latest ? bfcmEnd(data.latest) : null;
   const started = latest != null && latest >= BFCM.from;
 
   const rows = useMemo<Row[]>(() => {
@@ -59,7 +60,6 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
     return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([start, totals]) => ({ start, totals }));
   }, [data, latest]);
   const dayN = latest ? Math.round((Date.parse(latest) - Date.parse(BFCM.from)) / 86_400_000) + 1 : 0;
-  const totalDays = Math.round((Date.parse(BFCM.to) - Date.parse(BFCM.from)) / 86_400_000) + 1;
   const win = latest ? windowOf(view, latest) : null;
   const viewLabel = win ? (win[0] === win[1] ? shortDate(win[0]) : `${shortDate(win[0])} – ${shortDate(win[1])}`) : "";
 
@@ -69,7 +69,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
         title="BFCM"
         subtitle={
           <>
-            {BFCM.label} · {shortDate(BFCM.from)} – {shortDate(BFCM.to)} · Meta numbers, this campaign only · not counted in pod hit rates
+            {BFCM.label} · {shortDate(BFCM.from)} – {BFCM.to ? shortDate(BFCM.to) : "ongoing"} · Meta numbers, this campaign only · not counted in pod hit rates
           </>
         }
       >
@@ -98,7 +98,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
                 ]}
               />
               <span className="text-sm text-ink-2">
-                {viewLabel} · day {Math.min(dayN, totalDays)} of {totalDays}
+                {viewLabel} · day {dayN}
                 {latest === new Date().toISOString().slice(0, 10) && view !== "promo" && view !== "before" && " · today is still filling in"}
               </span>
             </div>
@@ -118,7 +118,8 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
             <section className="flex flex-col gap-3">
               <SectionTitle title="Day by day" className="mb-0" />
               <p className="text-sm text-ink-3">
-                {BFCM.days.map((d) => `${d.label} ${shortDate(d.date)}`).join(" · ")} · ends {shortDate(BFCM.to)}
+                {BFCM.days.map((d) => `${d.label} ${shortDate(d.date)}`).join(" · ")}
+                {BFCM.to ? ` · ends ${shortDate(BFCM.to)}` : " · runs while the campaign spends"}
               </p>
               <TrendCharts points={days} targetCpa={t.targetCpa} targetRoas={t.targetRoas} />
             </section>
@@ -147,7 +148,22 @@ function Tile({ label, sub, children }: { label: string; sub?: string; children:
 
 const postHref = (postId: string) => `#/rankings?post=${encodeURIComponent(postId)}`;
 
-type Group = { id: string; name: string; liveAds: number; totals: Totals; adsets: { name: string; liveAds: number; totals: Totals }[] };
+type GroupAdset = { name: string; liveAds: number; totals: Totals; status: HitStatus; tier: WinnerTier | null };
+type Group = {
+  id: string;
+  name: string;
+  liveAds: number;
+  totals: Totals;
+  adsets: GroupAdset[];
+  /** Ad sets launched in the period, judged like concepts (owner, Dec 2). */
+  hits: number;
+  misses: number;
+  lateHits: number;
+  /** Ad sets with an ad switched on, decided or not. */
+  testing: number;
+  tiers: TierCounts;
+  score: PodScore;
+};
 
 const groupName = (id: string) => (id === BFCM_GENERAL.id ? BFCM_GENERAL.name : (podById(id)?.name ?? id));
 
@@ -169,20 +185,35 @@ function GroupChip({ id }: { id: string }) {
 function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [string, string]; t: Targets; viewLabel: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const groups = useMemo(() => {
-    const by = new Map<string, Group>();
+    type Acc = Omit<Group, "tiers" | "score"> & { tierList: (WinnerTier | null)[] };
+    const by = new Map<string, Acc>();
     for (const s of adsets) {
-      const g = by.get(s.group) ?? { id: s.group, name: groupName(s.group), liveAds: 0, totals: ZERO_TOTALS, adsets: [] };
+      const g = by.get(s.group) ?? { id: s.group, name: groupName(s.group), liveAds: 0, totals: ZERO_TOTALS, adsets: [], hits: 0, misses: 0, lateHits: 0, testing: 0, tierList: [] };
       const totals = s.daily.filter((d) => d.date >= win[0] && d.date <= win[1]).reduce<Totals>((acc, d) => addTotals(acc, d), ZERO_TOTALS);
       g.liveAds += s.liveAds;
       g.totals = addTotals(g.totals, totals);
-      if (totals.spendCents > 0 || totals.purchases > 0 || s.liveAds > 0) g.adsets.push({ name: s.name, liveAds: s.liveAds, totals });
+      if (s.liveAds > 0) g.testing++;
+      // Like concepts: an ad set counts in the period it launched (first day with spend).
+      const first = s.daily.find((d) => d.spendCents > 0)?.date;
+      if (first && first >= win[0] && first <= win[1]) {
+        if (isHit(s.status)) g.hits++;
+        if (s.status === "late_hit") g.lateHits++;
+        if (s.status === "miss") g.misses++;
+        g.tierList.push(s.tier);
+      }
+      if (totals.spendCents > 0 || totals.purchases > 0 || s.liveAds > 0) g.adsets.push({ name: s.name, liveAds: s.liveAds, totals, status: s.status, tier: s.tier });
       by.set(s.group, g);
     }
-    return [...by.values()]
-      .filter((g) => g.totals.spendCents > 0 || g.liveAds > 0)
-      .map((g) => ({ ...g, adsets: g.adsets.sort((a, b) => b.totals.spendCents - a.totals.spendCents) }))
+    const list = [...by.values()].filter((g) => g.totals.spendCents > 0 || g.liveAds > 0);
+    const tiers = list.map((g) => countTiers(g.tierList));
+    const scores = podScores(
+      list.map((g, i) => ({ tiers: tiers[i]!, decided: g.hits + g.misses, totals: g.totals })),
+      t,
+    );
+    return list
+      .map(({ tierList: _t, ...g }, i): Group => ({ ...g, tiers: tiers[i]!, score: scores[i]!, adsets: g.adsets.sort((a, b) => b.totals.spendCents - a.totals.spendCents) }))
       .sort((a, b) => b.totals.spendCents - a.totals.spendCents || a.name.localeCompare(b.name));
-  }, [adsets, win]);
+  }, [adsets, win, t]);
   if (groups.length === 0) return null;
   const total = groups.reduce<Totals>((acc, g) => addTotals(acc, g.totals), ZERO_TOTALS);
   const live = groups.reduce((n, g) => n + g.liveAds, 0);
@@ -190,14 +221,30 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
   const csv = () =>
     downloadCsv(
       `bfcm-by-pod-${win[0]}-${win[1]}.csv`,
-      ["Group", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
-      groups.map((g) => [g.name, g.liveAds, (g.totals.spendCents / 100).toFixed(2), share(g)?.toFixed(3), g.totals.purchases, cpa(g.totals)?.toFixed(2), roas(g.totals)?.toFixed(2)]),
+      ["Group", "Score", "KPI winners", "Spend winners", "Breakthroughs", "Hits", "Decided", "Hit rate", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
+      groups.map((g) => [
+        g.name,
+        Math.round(g.score.score),
+        g.tiers.kpi,
+        g.tiers.spend,
+        g.tiers.breakthrough,
+        g.hits,
+        g.hits + g.misses,
+        g.hits + g.misses ? (g.hits / (g.hits + g.misses)).toFixed(3) : null,
+        g.liveAds,
+        (g.totals.spendCents / 100).toFixed(2),
+        share(g)?.toFixed(3),
+        g.totals.purchases,
+        cpa(g.totals)?.toFixed(2),
+        roas(g.totals)?.toFixed(2),
+      ]),
     );
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle title={`BFCM by pod · ${viewLabel}`} right={<CsvButton onClick={csv} />} className="mb-0" />
       <p className="text-sm text-ink-3">
-        This campaign only, not in the main pod leaderboard. A pod counts the ad sets naming its strategist; Agency the ones starting with
+        This campaign only, not in the main pod leaderboard. Each ad set is one test, judged like a pod's concept (hit rate, winners and
+        score as on the pod leaderboard, on BFCM numbers only; an ad set counts in the period it launched). A pod counts the ad sets naming its strategist; Agency the ones starting with
         Agency / ME / QW / TV / YD; {BFCM_GENERAL.name} the rest. Click a row for its ad sets.
       </p>
       {total.spendCents > 0 && (
@@ -233,11 +280,14 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[1080px] text-sm">
           <thead className="kicker text-left">
             <tr className="border-b-2 border-divider">
               <th className="w-8 py-2 font-normal">#</th>
               <th className="py-2 pr-3 font-normal">Group</th>
+              <th className="py-2 pr-4 font-normal">Score</th>
+              <th className="py-2 pr-4 font-normal">Winners</th>
+              <th className="py-2 pr-3 text-right font-normal">Hit rate</th>
               <th className="py-2 pr-3 text-right font-normal">Live ads</th>
               <th className="py-2 pr-3 text-right font-normal">Spend · Meta</th>
               <th className="py-2 pr-3 text-right font-normal">Share</th>
@@ -253,6 +303,15 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
             <tr className="border-t-2 border-divider font-bold text-ink">
               <td />
               <td className="py-2 pr-3">Total</td>
+              <td />
+              <td />
+              <td className="num py-2 pr-3 text-right">
+                {(() => {
+                  const hits = groups.reduce((n, g) => n + g.hits, 0);
+                  const decided = groups.reduce((n, g) => n + g.hits + g.misses, 0);
+                  return decided ? `${pct(hits / decided, 0)} · ${hits}/${decided}` : "—";
+                })()}
+              </td>
               <td className="num py-2 pr-3 text-right">{int(live)}</td>
               <td className="num py-2 pr-3 text-right">{money(total.spendCents)}</td>
               <td className="num py-2 pr-3 text-right">100%</td>
@@ -283,6 +342,34 @@ function GroupRows({ g, rank, share, t, open, onToggle }: { g: Group; rank: numb
               {open ? "▾" : "▸"} {g.adsets.length} ad sets
             </span>
           </span>
+          {g.testing > 0 && <div className="mt-0.5 text-xs whitespace-nowrap text-ink-3">{g.testing} testing now</div>}
+        </td>
+        <td className="py-2.5 pr-4">
+          <div className="flex w-fit items-center gap-3" title={scoreTip(g.score, t)}>
+            <span className="num w-7 text-right text-lg leading-none font-extrabold text-ink">{Math.round(g.score.score)}</span>
+            <ScoreBar score={g.score} targets={t} />
+          </div>
+        </td>
+        <td className="py-2.5 pr-4">
+          {g.hits ? (
+            <span className="flex flex-col items-start gap-0.5 text-xs">
+              {TIER_ORDER.filter((x) => g.tiers[x] > 0).map((x) => (
+                <span key={x} className={`inline-flex items-center gap-1 whitespace-nowrap ${x === "kpi" ? "text-ink-2" : "font-bold text-ink"}`}>
+                  {x !== "kpi" && <Icon name={x === "spend" ? "trend" : "star"} size={12} />}
+                  {g.tiers[x]} {TIER_LABELS[x]}
+                  {g.tiers[x] === 1 ? "" : "s"}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-ink-3">—</span>
+          )}
+        </td>
+        <td className="py-2.5 pr-3 text-right">
+          <div className="num font-bold text-ink">{g.hits + g.misses ? pct(g.hits / (g.hits + g.misses), 0) : "—"}</div>
+          <div className="num text-xs text-ink-3">
+            {g.hits + g.misses ? `${g.hits}/${g.hits + g.misses}${g.lateHits ? ` · ${g.lateHits} late` : ""}` : "none decided"}
+          </div>
         </td>
         <td className="num py-2.5 pr-3 text-right text-ink">{int(g.liveAds)}</td>
         <td className="num py-2.5 pr-3 text-right font-bold text-ink">{money(g.totals.spendCents)}</td>
@@ -301,6 +388,9 @@ function GroupRows({ g, rank, share, t, open, onToggle }: { g: Group; rank: numb
             <td />
             <td className="max-w-[360px] truncate py-1.5 pr-3 pl-4 text-ink-2" title={s.name}>
               {s.name}
+            </td>
+            <td colSpan={3} className="py-1.5 pr-3 text-right">
+              <HitBadge status={s.status} tier={s.tier} stillRunning={s.status === "miss" && s.liveAds > 0} />
             </td>
             <td className="num py-1.5 pr-3 text-right text-ink-2">{int(s.liveAds)}</td>
             <td className="num py-1.5 pr-3 text-right text-ink-2">{money(s.totals.spendCents)}</td>

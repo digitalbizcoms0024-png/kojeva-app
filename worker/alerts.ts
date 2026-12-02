@@ -279,7 +279,7 @@ export function incompleteDays(db: D1Database, from: string, to: string): Promis
 
 /** During the promo: how many BFCM ads the page says to scale and to cut (owner, Nov 8). */
 async function bfcmAlerts(db: D1Database, latest: string, targets: Targets): Promise<Alert[]> {
-  if (latest < BFCM.from || latest > BFCM.to) return [];
+  if (latest < BFCM.from || (BFCM.to && latest > BFCM.to)) return [];
   const { ads } = await loadBfcm(db);
   const calls = ads.map((a) => ({ name: a.name, ...bfcmCall(a.daily, latest, targets) }));
   const out: Alert[] = [];
