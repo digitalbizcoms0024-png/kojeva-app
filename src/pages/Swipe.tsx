@@ -153,7 +153,7 @@ export function SwipePage({ meta, range, setRange }: { meta: MetaResponse; range
                 {[...new Set([at - 1, at, at + 1].map((k) => (k + n) % n))]
                   .sort((a, b) => a - b)
                   .map((k) => (
-                    <Card key={items[k]!.postId} post={items[k]!} range={range} targets={meta.targets} format={format} onFormat={setFormat} hidden={k !== at} canEdit={meta.canEdit} />
+                    <Card key={items[k]!.postId} post={items[k]!} range={range} promo={campaigns === "bfcm"} targets={meta.targets} format={format} onFormat={setFormat} hidden={k !== at} canEdit={meta.canEdit} />
                   ))}
               </div>
               <ArrowButton dir="next" onClick={() => go(1)} />
@@ -208,16 +208,19 @@ function Card({
   onFormat,
   hidden,
   canEdit,
+  promo,
 }: {
   post: PostSummary;
   range: Range;
+  /** The BFCM deck: the card's details include BFCM copies, like the deck's numbers (owner, Dec 3). */
+  promo: boolean;
   targets: Targets;
   format: PreviewFormat;
   onFormat: (f: PreviewFormat) => void;
   hidden: boolean;
   canEdit: boolean;
 }) {
-  const detail = useApi<PostDetail>(`/api/posts/${encodeURIComponent(post.postId)}?${qs({ range })}`);
+  const detail = useApi<PostDetail>(`/api/posts/${encodeURIComponent(post.postId)}?${qs({ range, promo: promo ? "1" : undefined })}`);
   const ga = useCreativeAnalysis(post.postId);
   const [tab, setTab] = useState<"perf" | "gemini">("perf");
   const d = detail.data?.postId === post.postId ? detail.data : null;

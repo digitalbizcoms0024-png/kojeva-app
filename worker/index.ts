@@ -339,8 +339,10 @@ app.get("/posts/:id", async (c) => {
   if (!range) return c.json({ error: "Invalid custom date range" }, 400);
 
   // BFCM copies are left out of the ad card (owner, Nov 25), unless the post ran only in promo campaigns
-  // (opened from the BFCM page): then it shows them all.
-  const [kept] = await loadPosts(db, range.from, range.to, { postId, noPromo: true });
+  // (opened from the BFCM page) or it's asked for with ?promo=1 (Ad Swipe's BFCM deck, whose numbers include
+  // them; owner, Dec 3): then it shows them all.
+  const withPromo = c.req.query("promo") === "1";
+  const [kept] = withPromo ? [undefined] : await loadPosts(db, range.from, range.to, { postId, noPromo: true });
   const [summary] = kept ? [kept] : await loadPosts(db, range.from, range.to, { postId });
   if (!summary) return c.json({ error: "Not found" }, 404);
   const promoNames = kept ? (await loadPromoAds(db)).campaigns.slice(0, 90) : [];
