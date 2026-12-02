@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { BfcmAd, BfcmAdset, BfcmDay, BfcmResponse, MetaResponse } from "../../shared/api.ts";
 import { podById } from "../../shared/taxonomy.ts";
-import { BFCM, BFCM_GENERAL, bfcmCall, BFCM_EARLY_DOLLARS, BFCM_JUDGE_DOLLARS, bfcmSum, bfcmWindow, type BfcmAction, type BfcmTotals, type BfcmView } from "../../shared/bfcm.ts";
+import { BFCM, BFCM_GENERAL, bfcmCall, bfcmEnd, BFCM_EARLY_DOLLARS, BFCM_JUDGE_DOLLARS, bfcmSum, bfcmWindow, type BfcmAction, type BfcmTotals, type BfcmView } from "../../shared/bfcm.ts";
 import { addTotals, cpa, ctr, roas, ZERO_TOTALS, type Targets, type Totals } from "../../shared/metrics.ts";
 import { useApi } from "../api.ts";
 import { FrequencyValue } from "../components/PodReach.tsx";
@@ -42,7 +42,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
   const [view, setView] = useState<View>("promo");
   const [sort, setSort] = useState<Sort>("spend");
   const t = meta.targets;
-  const latest = data?.latest && data.latest > BFCM.to ? BFCM.to : (data?.latest ?? null);
+  const latest = data?.latest ? bfcmEnd(data.latest) : null;
   const started = latest != null && latest >= BFCM.from;
 
   const rows = useMemo<Row[]>(() => {
@@ -59,7 +59,6 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
     return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([start, totals]) => ({ start, totals }));
   }, [data, latest]);
   const dayN = latest ? Math.round((Date.parse(latest) - Date.parse(BFCM.from)) / 86_400_000) + 1 : 0;
-  const totalDays = Math.round((Date.parse(BFCM.to) - Date.parse(BFCM.from)) / 86_400_000) + 1;
   const win = latest ? windowOf(view, latest) : null;
   const viewLabel = win ? (win[0] === win[1] ? shortDate(win[0]) : `${shortDate(win[0])} – ${shortDate(win[1])}`) : "";
 
@@ -69,7 +68,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
         title="BFCM"
         subtitle={
           <>
-            {BFCM.label} · {shortDate(BFCM.from)} – {shortDate(BFCM.to)} · Meta numbers, this campaign only · not counted in pod hit rates
+            {BFCM.label} · {shortDate(BFCM.from)} – {BFCM.to ? shortDate(BFCM.to) : "ongoing"} · Meta numbers, this campaign only · not counted in pod hit rates
           </>
         }
       >
@@ -98,7 +97,7 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
                 ]}
               />
               <span className="text-sm text-ink-2">
-                {viewLabel} · day {Math.min(dayN, totalDays)} of {totalDays}
+                {viewLabel} · day {dayN}
                 {latest === new Date().toISOString().slice(0, 10) && view !== "promo" && view !== "before" && " · today is still filling in"}
               </span>
             </div>
@@ -118,7 +117,8 @@ export function BfcmPage({ meta }: { meta: MetaResponse }) {
             <section className="flex flex-col gap-3">
               <SectionTitle title="Day by day" className="mb-0" />
               <p className="text-sm text-ink-3">
-                {BFCM.days.map((d) => `${d.label} ${shortDate(d.date)}`).join(" · ")} · ends {shortDate(BFCM.to)}
+                {BFCM.days.map((d) => `${d.label} ${shortDate(d.date)}`).join(" · ")}
+                {BFCM.to ? ` · ends ${shortDate(BFCM.to)}` : " · runs while the campaign spends"}
               </p>
               <TrendCharts points={days} targetCpa={t.targetCpa} targetRoas={t.targetRoas} />
             </section>

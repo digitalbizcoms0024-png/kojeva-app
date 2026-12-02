@@ -3,7 +3,7 @@
 // Watch / Cut calls (shared/bfcm.ts) from these, so one request serves them all.
 import type { BfcmAd, BfcmAdset, BfcmDay, BfcmResponse } from "../shared/api.ts";
 import { podsFromAdSetName } from "../shared/attribution.ts";
-import { BFCM, BFCM_AGENCY_PREFIXES, BFCM_GENERAL } from "../shared/bfcm.ts";
+import { BFCM, BFCM_AGENCY_PREFIXES, BFCM_GENERAL, bfcmEnd } from "../shared/bfcm.ts";
 import { AGENCY, podByCode } from "../shared/taxonomy.ts";
 import { memoize } from "./cache.ts";
 import { getLatestDate, loadPosts, toTotals, TOTALS_SQL } from "./queries.ts";
@@ -46,7 +46,7 @@ export async function loadBfcm(db: D1Database): Promise<BfcmResponse> {
              WHERE a.campaign_name LIKE ?1 AND d.date BETWEEN ?2 AND ?3
              GROUP BY a.post_id, d.date ORDER BY d.date`,
           )
-          .bind(like, BFCM.from, BFCM.to)
+          .bind(like, BFCM.from, BFCM.to ?? "9999-12-31")
           .all<Row>()
           .then((r) => r.results),
         // The same by ad set, for "BFCM by pod".
@@ -57,13 +57,14 @@ export async function loadBfcm(db: D1Database): Promise<BfcmResponse> {
              WHERE a.campaign_name LIKE ?1 AND d.date BETWEEN ?2 AND ?3
              GROUP BY a.adset_name, d.date ORDER BY d.date`,
           )
-          .bind(like, BFCM.from, BFCM.to)
+          .bind(like, BFCM.from, BFCM.to ?? "9999-12-31")
           .all<Row>()
           .then((r) => r.results),
       ]),
     { durable: true, scope: "stats" },
   );
-  if (ads.length === 0) return { from: BFCM.from, to: BFCM.to, latest, ads: [], adsets: [] };
+  const to = latest ? bfcmEnd(latest) : BFCM.from;
+  if (ads.length === 0) return { from: BFCM.from, to, latest, ads: [], adsets: [] };
 
   // Grouped after the cache, from the current pods (Settings can change members or prefixes).
   const adsets = new Map<string, BfcmAdset>();
@@ -80,7 +81,7 @@ export async function loadBfcm(db: D1Database): Promise<BfcmResponse> {
   for (const r of adsetDays) adsetOf(r.adset_name == null ? null : String(r.adset_name)).daily.push({ date: String(r.date), ...toTotals(r) });
 
   // Names, media and fatigue from the post list (cached); fatigue looks at every copy of the post.
-  const posts = new Map((await loadPosts(db, BFCM.from, BFCM.to)).map((p) => [p.postId, p]));
+  const posts = new Map((await loadPosts(db, BFCM.from, to)).map((p) => [p.postId, p]));
   const byPost = new Map<string, BfcmAd>();
   for (const a of ads) {
     const p = posts.get(a.post_id);
@@ -110,5 +111,5 @@ export async function loadBfcm(db: D1Database): Promise<BfcmResponse> {
     };
     ad.daily.push(day);
   }
-  return { from: BFCM.from, to: BFCM.to, latest, ads: [...byPost.values()], adsets: [...adsets.values()] };
+  return { from: BFCM.from, to, latest, ads: [...byPost.values()], adsets: [...adsets.values()] };
 }

@@ -158,7 +158,7 @@ order (spend default, ROAS, newest launch). Each card is `/api/posts/:id` for th
 - **Running N days** = Days live as on Ad Rankings; "where it runs" lists the 5 biggest-spending copies.
 
 ## BFCM (owner, Nov 8; `shared/bfcm.ts`, `worker/bfcm.ts`, BFCM page)
-- Ads in the campaign whose name contains "Promo | BFCM" (CBO | Promo | BFCM), Nov 8 – Dec 1, with only their numbers
+- Ads in the campaign whose name contains "Promo | BFCM" (CBO | Promo | BFCM), from Nov 8 to the latest synced day (no fixed end since Dec 2: `BFCM.to` is null), with only their numbers
   in that campaign (copies elsewhere aren't counted), grouped by post. Views: promo so far, last 3 days, the day
   before, the latest synced day (no automatic refresh: Sync now).
 - **Promo ad sets are not concepts** (`isPromoCampaign`: a campaign name part "Promo"), so they never count in a pod's
