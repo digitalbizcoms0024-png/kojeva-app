@@ -84,4 +84,11 @@ describe("BFCM only on the BFCM page (owner, Nov 25)", () => {
     const bfcmOnly = await get<PostDetail>("/api/posts/p2?range=all");
     expect(bfcmOnly.copyRows.map((r) => r.adId)).toEqual(["bfcm-own"]);
   });
+
+  it("includes BFCM copies in the ad card for Ad Swipe's BFCM deck (?promo=1), like the deck's numbers", async () => {
+    const card = await get<PostDetail>("/api/posts/p1?range=all&promo=1");
+    expect(card.copyRows.map((r) => r.adId).sort()).toEqual(["bfcm-copy", "test"]);
+    expect(card.totals.spendCents).toBe((300 + 6000) * 100);
+    expect(card.allTime.spendCents).toBe((300 + 6000) * 100);
+  });
 });
