@@ -3,7 +3,8 @@ import type { BfcmResponse } from "../shared/api.ts";
 import type { Env } from "./env.ts";
 import app from "./index.ts";
 import { bumpStats } from "./cache.ts";
-import { bfcmGroup } from "./bfcm.ts";
+import { bfcmGroup, judgeBfcmAdset } from "./bfcm.ts";
+import { DEFAULT_TARGETS, ZERO_TOTALS } from "../shared/metrics.ts";
 import { testDb } from "./testing/db.ts";
 
 // "BFCM by pod" (owner, Nov 26): promo ad sets grouped by the pod their name credits, the agency
@@ -49,5 +50,42 @@ describe("BFCM by pod", () => {
     expect(by.get("Agency | Statics | Black Friday | Batch #4")!.daily.reduce((n, d) => n + d.spendCents, 0)).toBe(500 * 100);
     expect(by.get("Statics | Black Friday | Batch #8")).toMatchObject({ group: "general", liveAds: 1 });
     expect(by.get("Shameer | Black Friday | The Apology")).toMatchObject({ group: "shameer" });
+  });
+});
+
+describe("BFCM ad sets judged like concepts (owner, Dec 2)", () => {
+  const T = { ...DEFAULT_TARGETS };
+  /** `dollars` a day at ROAS `roasX` from Nov `from` to `to`, all on one ad. */
+  const run = (from: number, to: number, dollars: number, roasX: number) => {
+    const daily = [];
+    const ad: [string, number][] = [];
+    for (let d = from; d <= to; d++) {
+      const date = "2026-11-" + String(d).padStart(2, "0");
+      daily.push({ ...ZERO_TOTALS, date, spendCents: dollars * 100, purchases: Math.round(dollars / 20), revenueCents: Math.round(dollars * 100 * roasX) });
+      ad.push([date, dollars * 100]);
+    }
+    return { daily, ads: new Map([["a1", ad]]) };
+  };
+
+  it("hits on its first 3 days at target, once an ad has spent $100", () => {
+    const { daily, ads } = run(10, 14, 60, 2);
+    expect(judgeBfcmAdset(daily, ads, false, "2026-11-20", T)).toEqual({ status: "hit", tier: "kpi" });
+  });
+
+  it("misses below target, and is still testing before day 3", () => {
+    const miss = run(10, 14, 60, 1);
+    expect(judgeBfcmAdset(miss.daily, miss.ads, false, "2026-11-14", T).status).toBe("miss");
+    const early = run(10, 11, 60, 2);
+    expect(judgeBfcmAdset(early.daily, early.ads, false, "2026-11-11", T).status).toBe("testing");
+  });
+
+  it("turned off under $100 in total is a miss, never a hit", () => {
+    const { daily, ads } = run(10, 11, 20, 5);
+    expect(judgeBfcmAdset(daily, ads, true, "2026-11-20", T).status).toBe("miss");
+  });
+
+  it("becomes a Spend winner on $5k of BFCM spend near KPI", () => {
+    const { daily, ads } = run(1, 25, 220, 2);
+    expect(judgeBfcmAdset(daily, ads, false, "2026-11-26", T)).toEqual({ status: "hit", tier: "spend" });
   });
 });

@@ -689,6 +689,10 @@ export interface BfcmAdset {
   liveAds: number;
   /** Days with delivery or results, oldest first. */
   daily: ({ date: string } & Totals)[];
+  /** Judged like a pod's concept (owner, Dec 2): each ad set is one test, on the usual hit rule. */
+  status: HitStatus;
+  /** Its winner tier on its BFCM spend since launch (null unless a hit). */
+  tier: WinnerTier | null;
 }
 
 export interface BfcmResponse {

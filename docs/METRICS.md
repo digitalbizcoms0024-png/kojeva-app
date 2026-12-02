@@ -172,6 +172,10 @@ order (spend default, ROAS, newest launch). Each card is `/api/posts/:id` for th
   only: a pod when the name credits it (a strategist's name or a pod's prefix, as everywhere); **Agency** when it
   starts with Agency / ME / QW / TV / YD (the "Agency" prefix counts on this page only, `BFCM_AGENCY_PREFIXES`); else
   **General In-house**, including ad sets of copies of a pod's ads that don't name the pod. A row opens its ad sets.
+  Hit rate, winners and score (owner, Dec 2; `judgeBfcmAdset`): **each promo ad set is one test**, judged like a pod's
+  concept with the same functions and targets (qualifies at $100 on one ad, judged on its first 3 days, turned off
+  under $100 a miss, late hits) and tiered on its BFCM spend since launch. An ad set counts in the period it launched;
+  the score is `podScores` on the group's BFCM numbers. Media buyer calls don't apply here.
 - **BFCM ads show only on the BFCM page** (owner, Nov 25; `loadPosts(…, { noPromo })`): Ad Rankings, the Dashboard's
   top ads, Ad Swipe's decks, quick search and the ad card leave out copies in promo campaigns (numbers, copies,
   Active/Scaling) and posts that ran only there. Exceptions: Ad Swipe's "BFCM promo" deck (`campaigns` naming a promo
