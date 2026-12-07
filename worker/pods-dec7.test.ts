@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { podsFromAdSetName } from "../shared/attribution.ts";
+import { POD_SLOTS } from "../shared/taxonomy.ts";
+import { loadAddedPods } from "./pods.ts";
+import { testDb } from "./testing/db.ts";
+
+// Dec 7 (owner): Shameer leaves; Pod 4 - Alaina and Pod 6 - Corto join, credited by first name.
+describe("migration 0035 on a live-like database (POD 0 present)", () => {
+  async function liveDb() {
+    const db = await testDb();
+    // A fresh database gets no POD 0 (it's added on the live one); recreate that state, then rerun 0035.
+    await db.prepare(`INSERT OR IGNORE INTO pods (id, code, name, color, kind, prefix, slot, inhouse, members) VALUES ('pod-0','POD0','Pod 0 - Andrei','#eb6834','pod','POD0',2,1,'["Andrei"]')`).run();
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(new URL("../migrations/0035_pods_dec7.sql", import.meta.url), "utf8");
+    for (const stmt of sql.replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)) await db.prepare(stmt).run();
+    return db;
+  }
+
+  it("retires Shameer as of Dec 7 and adds Alaina and Corto as in-house pods with new colour slots", async () => {
+    const db = await liveDb();
+    const shameer = await db.prepare("SELECT active, left_on FROM pods WHERE id = 'shameer'").first<{ active: number; left_on: string }>();
+    expect(shameer).toEqual({ active: 0, left_on: "2026-12-07" });
+    const rows = (await db.prepare("SELECT id, name, slot, inhouse, members FROM pods WHERE id IN ('pod-4','pod-6') ORDER BY id").all()).results;
+    expect(rows).toEqual([
+      { id: "pod-4", name: "Pod 4 - Alaina", slot: 5, inhouse: 1, members: '["Alaina"]' },
+      { id: "pod-6", name: "Pod 6 - Corto", slot: 6, inhouse: 1, members: '["Corto"]' },
+    ]);
+    expect(POD_SLOTS[5]).toBeDefined();
+    expect(POD_SLOTS[6]).toBeDefined();
+  });
+
+  it("credits their ad sets by first name", async () => {
+    const db = await liveDb();
+    await loadAddedPods(db);
+    expect(podsFromAdSetName("Corto | Statics | Morning Puff")?.main).toBe("PD6");
+    expect(podsFromAdSetName("Alaina | Statics | Morning Puff")?.main).toBe("PD4");
+  });
+});
