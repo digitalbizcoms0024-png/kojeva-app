@@ -98,6 +98,9 @@ describe("added pods", () => {
     expect((await add("Bloom", "BLOOM")).status).toBe(201);
     expect((await add("Reef", "REEF")).status).toBe(201);
     expect((await add("Dune", "DUNE")).status).toBe(201);
+    // Slots 5 and 6 (Dec 7) take two more before the palette is full.
+    expect((await add("Fern", "FERN")).status).toBe(201);
+    expect((await add("Moss", "MOSS")).status).toBe(201);
     const full = await add("Spark", "SPARK");
     expect(full.status).toBe(400);
     expect(((await full.json()) as { error: string }).error).toMatch(/colors/);

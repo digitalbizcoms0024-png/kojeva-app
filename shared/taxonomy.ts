@@ -40,6 +40,11 @@ export const POD_SLOTS = [
   // every pair against the existing seven, so like the rest they always appear with the pod's name.
   { light: "#0f5c8c", dark: "#3f8fd0" }, // deep blue
   { light: "#7d6a00", dark: "#a8901f" }, // dark gold
+  // Dec 7 (Pod 4 - Alaina, Pod 6 - Corto): run through the dataviz palette validator against the active pods
+  // (Ali, Caicos, Pod 0–2, Trybe), the agency gray and the good / warn / bad status colors, in both modes:
+  // CVD ΔE ≥ 8.2 and normal-vision ΔE ≥ 15.3 against every one of them, and against each other.
+  { light: "#55aaff", dark: "#0033ff" }, // sky / royal blue
+  { light: "#bb55ff", dark: "#aa00aa" }, // orchid / magenta
 ] as const;
 
 /** The agency that produced ads before the in-house pods started. Not a pod, but ranked beside them. */
