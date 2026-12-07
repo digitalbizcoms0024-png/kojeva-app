@@ -29,6 +29,24 @@ describe("migration 0035 on a live-like database (POD 0 present)", () => {
     expect(POD_SLOTS[6]).toBeDefined();
   });
 
+  it("shows the pods by first name after 0036 (owner, Dec 8), crediting unchanged", async () => {
+    const db = await liveDb();
+    await db.prepare(`INSERT OR IGNORE INTO pods (id, code, name, color, kind, prefix, slot, inhouse, members) VALUES ('pod-2','PD2','Pod 2 - Adrian','#7d6a00','pod','POD2',4,1,'["Adrian"]')`).run();
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(new URL("../migrations/0036_pod_first_names.sql", import.meta.url), "utf8");
+    for (const stmt of sql.replace(/--.*$/gm, "").split(";").map((x) => x.trim()).filter(Boolean)) await db.prepare(stmt).run();
+    const names = (await db.prepare("SELECT id, name FROM pods WHERE id LIKE 'pod-%' ORDER BY id").all<{ id: string; name: string }>()).results;
+    expect(names).toEqual([
+      { id: "pod-0", name: "Andrei" },
+      { id: "pod-2", name: "Adrian" },
+      { id: "pod-4", name: "Alaina" },
+      { id: "pod-6", name: "Corto" },
+    ]);
+    await loadAddedPods(db);
+    expect(podsFromAdSetName("Adrian | Statics | Listicle 3")?.main).toBe("PD2");
+    expect(podsFromAdSetName("Pod 2 | Adrian | Static | Sorry")?.main).toBe("PD2");
+  });
+
   it("credits their ad sets by first name", async () => {
     const db = await liveDb();
     await loadAddedPods(db);
