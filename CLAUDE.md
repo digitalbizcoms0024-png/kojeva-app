@@ -1,8 +1,8 @@
 # Kojeva Hub
 
 Internal performance and creative-intelligence tool for Kojeva's Meta ads. It ranks
-ads, attributes them to the creative pods (active since Dec 7: Ali, Pod 0 - Andrei, Pod 1 - Reika,
-Pod 2 - Adrian, Pod 4 - Alaina, Pod 6 - Corto, Caicos; Harris and Dhia (Nov 10) and Shameer (Dec 7) are former pods) and
+ads, attributes them to the creative pods (active since Dec 7: Ali, Andrei (pod-0), Reika (pod-1),
+Adrian (pod-2), Alaina (pod-4), Corto (pod-6), Caicos; shown by first name since Dec 8, migration 0036; Harris and Dhia (Nov 10) and Shameer (Dec 7) are former pods) and
 measures each pod's hit rate. Read `docs/PRD.md` for scope and `docs/ROADMAP.md`
 for which phase we're in.
 
