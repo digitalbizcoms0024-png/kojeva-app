@@ -10,13 +10,22 @@ export type LaunchCell = { podId: string; week: string };
  * New concepts per pod per Monday–Sunday week (first day of spend), last 8 weeks. Shading deepens
  * with the count; every cell shows its number. Clicking a cell selects that pod and week.
  */
-export function LaunchCadence({ selected, onSelect }: { selected: LaunchCell | null; onSelect: (c: LaunchCell | null) => void }) {
+export function LaunchCadence({
+  selected,
+  onSelect,
+  hidden = [],
+}: {
+  selected: LaunchCell | null;
+  onSelect: (c: LaunchCell | null) => void;
+  /** Pods left out: former pods (Harris, Dhia, Shameer), whose past launches stay on their concepts (owner, Dec 8). */
+  hidden?: string[];
+}) {
   const { data, error } = useApi<LaunchesResponse>("/api/launches?weeks=8");
   if (error) return <Empty>{error.message}</Empty>;
   if (!data) return null;
-  const max = Math.max(1, ...data.rows.flatMap((r) => r.counts));
   const current = data.weeks.length - 1;
-  const rows = data.rows.filter((r) => r.kind === "pod" || r.counts.some((n) => n > 0));
+  const rows = data.rows.filter((r) => !hidden.includes(r.podId) && (r.kind === "pod" || r.counts.some((n) => n > 0)));
+  const max = Math.max(1, ...rows.flatMap((r) => r.counts));
   const totals = data.weeks.map((_, i) => rows.filter((r) => r.kind === "pod").reduce((n, r) => n + r.counts[i]!, 0));
   return (
     <section>
