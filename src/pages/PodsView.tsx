@@ -256,6 +256,7 @@ export function PodsPage({ meta, range, setRange }: { meta: MetaResponse; range:
         )}
         <LaunchCadence
           selected={null}
+          hidden={meta.pods.filter((p) => !p.active).map((p) => p.id)}
           // A week opens its launches in a side card (src/drill.ts); the table below stays as it is.
           onSelect={(c) =>
             c &&
