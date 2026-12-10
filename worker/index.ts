@@ -34,6 +34,7 @@ import { adPreview, PREVIEW_FORMATS, type PreviewFormat } from "./meta/preview.t
 import { runSync, utcDay } from "./meta/sync.ts";
 import { loadHitCreatives } from "./hitsoff.ts";
 import { baseline, INSIGHT_DIMENSIONS, insightRows, MATRIX_DIMENSIONS, matrix, overview, valuesOf } from "./insights.ts";
+import { isPromoCampaign } from "../shared/concepts.ts";
 import { daysBetween, getLatestDate, getTargets, loadConcepts, loadPostRangeTotals, loadPosts, loadPromoAds, loadPromoPosts, untaggedSpend, shiftDay, toTotals, TOTALS_SQL } from "./queries.ts";
 import { loadCoverage } from "./coverage.ts";
 import { loadBfcm } from "./bfcm.ts";
@@ -681,6 +682,49 @@ app.get("/launches", async (c) => {
 
 /** Concepts that first spent in the range, newest first. ?pod=<id> narrows to one pod. */
 /** One concept's card: its result, each of its ads, and its days (each ad's days read by key). */
+/**
+ * Every ad running one of a concept's creatives, matched like winner tiers (computeCopyTotals): the same
+ * image or video (asset_id), else the same post. Promo campaigns (BFCM) left out, as in the tiers. Read on
+ * opening a concept card only: the matching ads, then each one's days by key, in chunks of 90.
+ */
+async function conceptCopies(db: D1Database, own: { id: string; post_id: string; asset_id: string | null }[]): Promise<ConceptDetail["copyRows"]> {
+  const assets = [...new Set(own.map((a) => a.asset_id).filter((x): x is string => !!x))];
+  const posts = [...new Set(own.filter((a) => !a.asset_id).map((a) => a.post_id))];
+  type AdRow = { id: string; name: string; status: string; campaign_name: string | null; adset_name: string | null };
+  const found = new Map<string, AdRow>();
+  for (const [col, list] of [["asset_id", assets], ["post_id", posts]] as const)
+    for (let i = 0; i < list.length; i += 90) {
+      const chunk = list.slice(i, i + 90);
+      const { results } = await db
+        .prepare(`SELECT id, name, status, campaign_name, adset_name FROM ads WHERE ${col} IN (${chunk.map((_, j) => `?${j + 1}`).join(",")})`)
+        .bind(...chunk)
+        .all<AdRow>();
+      for (const r of results) if (!isPromoCampaign(r.campaign_name)) found.set(r.id, r);
+    }
+  const ids = [...found.keys()];
+  const totals = new Map<string, Totals>();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db
+      .prepare(`SELECT a.id, ${TOTALS_SQL} FROM ads a CROSS JOIN ad_daily d ON d.ad_id = a.id WHERE a.id IN (${chunk.map((_, j) => `?${j + 1}`).join(",")}) GROUP BY a.id`)
+      .bind(...chunk)
+      .all<Record<string, unknown>>();
+    for (const r of results) totals.set(String(r.id), toTotals(r));
+  }
+  const ownIds = new Set(own.map((a) => a.id));
+  return [...found.values()]
+    .map((r) => ({
+      adId: r.id,
+      name: r.name,
+      status: r.status,
+      campaignName: r.campaign_name,
+      adsetName: r.adset_name,
+      own: ownIds.has(r.id),
+      totals: totals.get(r.id) ?? { ...ZERO_TOTALS },
+    }))
+    .sort((a, b) => b.totals.spendCents - a.totals.spendCents);
+}
+
 app.get("/concepts/:id", async (c) => {
   const db = c.env.DB;
   const id = c.req.param("id");
@@ -689,11 +733,11 @@ app.get("/concepts/:id", async (c) => {
   const [ads, days] = await Promise.all([
     db
       .prepare(
-        `SELECT a.id, a.post_id, a.name, a.status, a.campaign_name, p.media_type, p.thumbnail_url
+        `SELECT a.id, a.post_id, a.asset_id, a.name, a.status, a.campaign_name, p.media_type, p.thumbnail_url
          FROM ads a JOIN posts p ON p.id = a.post_id WHERE a.concept_id = ?1`,
       )
       .bind(id)
-      .all<{ id: string; post_id: string; name: string; status: string; campaign_name: string | null; media_type: string; thumbnail_url: string | null }>(),
+      .all<{ id: string; post_id: string; asset_id: string | null; name: string; status: string; campaign_name: string | null; media_type: string; thumbnail_url: string | null }>(),
     db
       .prepare(
         `SELECT a.id, d.date, d.spend_cents, d.impressions, d.link_clicks, d.purchases, d.revenue_cents
@@ -715,8 +759,10 @@ app.get("/concepts/:id", async (c) => {
     }
     byDay.set(date, addTotals(byDay.get(date) ?? ZERO_TOTALS, t));
   }
+  const copyRows = await conceptCopies(db, ads.results);
   const body: ConceptDetail = {
     concept,
+    copyRows,
     ads: ads.results
       .map((a) => ({
         adId: a.id,

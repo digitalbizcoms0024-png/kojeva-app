@@ -305,11 +305,28 @@ export interface ConceptAdRow {
   allTime: Totals;
 }
 
+/** One ad running one of the concept's creatives (the concept's own test ads included), since launch. */
+export interface ConceptCopyRow {
+  adId: string;
+  name: string;
+  status: string;
+  campaignName: string | null;
+  adsetName: string | null;
+  /** One of the concept's own test ads. */
+  own: boolean;
+  totals: Totals;
+}
+
 /** GET /api/concepts/:id: the concept card. */
 export interface ConceptDetail {
   concept: ConceptResult;
   /** Biggest all-time spend first. */
   ads: ConceptAdRow[];
+  /**
+   * Every ad running one of its creatives (same image or video, or same post), in any campaign but promo
+   * ones (BFCM), since launch: the spread behind winner tiers (owner, Dec 10). Biggest spend first.
+   */
+  copyRows: ConceptCopyRow[];
   /** Concept totals per day with any spend or purchases, oldest first. */
   daily: ({ date: string } & Totals)[];
 }

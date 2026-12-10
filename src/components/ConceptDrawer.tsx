@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { ConceptDetail, MetaResponse } from "../../shared/api.ts";
-import { cpa, roas, type Totals } from "../../shared/metrics.ts";
+import type { ConceptCopyRow, ConceptDetail, MetaResponse } from "../../shared/api.ts";
+import { addTotals, cpa, roas, ZERO_TOTALS, type Totals } from "../../shared/metrics.ts";
 import { ANGLES, AWARENESS, FORMATS, MOTIVATIONS } from "../../shared/taxonomy.ts";
 import { useApi } from "../api.ts";
 import { dollars, int, money, ratio, shortDate } from "../format.ts";
@@ -16,6 +16,72 @@ export { conceptHref } from "../drill.ts";
 const range = (from: string, to: string) => (from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`);
 
 /** Spend, purchases, CPA and ROAS for one window, colored against the targets. */
+/**
+ * Every ad running the concept's creatives, by campaign and ad set, since launch (owner, Dec 10): the spend
+ * behind a Spend winner or Breakthrough, and where it runs. BFCM copies are left out, as in the tiers.
+ */
+function Copies({ rows, meta }: { rows: ConceptCopyRow[]; meta: MetaResponse }) {
+  if (rows.length === 0) return null;
+  const total = rows.reduce<Totals>((acc, r) => addTotals(acc, r.totals), ZERO_TOTALS);
+  type Group = { key: string; campaign: string; adset: string; own: boolean; ads: number; live: number; totals: Totals };
+  const groups = new Map<string, Group>();
+  for (const r of rows) {
+    const key = `${r.campaignName ?? ""}|${r.adsetName ?? ""}`;
+    const g = groups.get(key) ?? { key, campaign: r.campaignName ?? "—", adset: r.adsetName ?? "—", own: false, ads: 0, live: 0, totals: ZERO_TOTALS };
+    g.own ||= r.own;
+    g.ads++;
+    if (r.status === "ACTIVE") g.live++;
+    g.totals = addTotals(g.totals, r.totals);
+    groups.set(key, g);
+  }
+  const list = [...groups.values()].sort((a, b) => b.totals.spendCents - a.totals.spendCents);
+  const campaigns = new Set(list.map((g) => g.campaign)).size;
+  return (
+    <section>
+      <h3 className="mb-1 font-extrabold text-ink">
+        All copies · {rows.length} {rows.length === 1 ? "ad" : "ads"} in {campaigns} {campaigns === 1 ? "campaign" : "campaigns"}
+      </h3>
+      <p className="mb-2 text-xs text-ink-3">
+        Every ad running its image or video, in any campaign, since launch: the spend behind Spend winner and Breakthrough. BFCM copies are left out.
+      </p>
+      <Numbers t={total} meta={meta} />
+      <table className="mt-3 w-full text-sm">
+        <thead className="kicker text-left">
+          <tr className="border-b-2 border-divider">
+            <th className="py-1.5 pr-2 font-normal">Campaign · ad set</th>
+            <th className="py-1.5 pr-2 text-right font-normal">Ads</th>
+            <th className="py-1.5 pr-2 text-right font-normal">Spend</th>
+            <th className="py-1.5 pr-2 text-right font-normal">Purch.</th>
+            <th className="py-1.5 text-right font-normal">ROAS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((g) => (
+            <tr key={g.key} className="border-b border-divider align-top">
+              <td className="py-1.5 pr-2">
+                <div className="font-semibold text-ink">{g.campaign}</div>
+                <div className="text-xs text-ink-3">
+                  {g.adset}
+                  {g.own && " · the test"}
+                </div>
+              </td>
+              <td className="num py-1.5 pr-2 text-right text-ink-2" title={`${g.live} running now`}>
+                {g.ads}
+                {g.live > 0 && <span className="text-xs text-ink-3"> · {g.live} on</span>}
+              </td>
+              <td className="num py-1.5 pr-2 text-right font-bold text-ink">{money(g.totals.spendCents)}</td>
+              <td className="num py-1.5 pr-2 text-right text-ink">{int(g.totals.purchases)}</td>
+              <td className="py-1.5 text-right">
+                <RoasValue value={roas(g.totals)} target={meta.targets.targetRoas} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function Numbers({ t, meta }: { t: Totals; meta: MetaResponse }) {
   return (
     <dl className="grid grid-cols-2 gap-0.5 sm:grid-cols-4 border-2 border-divider bg-divider [&>div]:bg-page [&>div]:px-3 [&>div]:py-2">
@@ -187,6 +253,8 @@ export function ConceptDrawer({
               <h3 className="mb-2 font-extrabold text-ink">Since launch</h3>
               <Numbers t={k.allTime} meta={meta} />
             </section>
+
+            <Copies rows={data.copyRows ?? []} meta={meta} />
 
             {(k.angle || k.format || k.awareness || persona || k.atriaThemes.length > 0 || k.beliefGroups.length > 0 || k.motivations.length > 0) && (
               <section>
