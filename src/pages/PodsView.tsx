@@ -452,6 +452,13 @@ export function ConceptsTable({
                   </td>
                   <td className="py-2.5">
                     <HitBadge status={k.status} stillRunning={k.stillRunning} tier={k.tier} />
+                    {k.copies && k.copies.spendCents > k.allTime.spendCents && (
+                      // A winner's spend across every copy of its creatives: what makes its tier (owner, Dec 10).
+                      <div className="num mt-0.5 text-[11px] text-ink-2" title="Every ad running its creatives, in any campaign but BFCM, since launch">
+                        All copies <b className="text-ink">{money(k.copies.spendCents, { compact: true })}</b> · {int(k.copies.purchases)} purch. · ROAS{" "}
+                        {roas(k.copies)?.toFixed(2) ?? "—"}
+                      </div>
+                    )}
                     {k.lateWindow && (
                       <div className="num mt-0.5 text-[11px] text-ink-3">
                         {shortDate(k.lateWindow.from)} – {shortDate(k.lateWindow.to)} · CPA {dollars(cpa(k.lateWindow.totals))} · ROAS{" "}

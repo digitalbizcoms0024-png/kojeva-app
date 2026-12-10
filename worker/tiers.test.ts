@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { PodsResponse } from "../shared/api.ts";
+import type { ConceptDetail, PodsResponse } from "../shared/api.ts";
 import type { Env } from "./env.ts";
 import app from "./index.ts";
 import { bumpStats } from "./cache.ts";
@@ -64,6 +64,16 @@ describe("winner tiers", () => {
     expect(byLabel.get("Faded")!.copies!.spendCents).toBe((300 + 25000) * 100);
     expect(byLabel.get("Small")).toMatchObject({ tier: "kpi" });
     expect(byLabel.get("Miss")).toMatchObject({ status: "miss", tier: null, copies: null });
+  });
+
+  it("lists every copy of a winner's creatives on its concept card, with the tier's spend (owner, Dec 10)", async () => {
+    const res = await app.fetch(new Request("https://hub.test/api/concepts/s1"), env, {} as ExecutionContext);
+    const body = (await res.json()) as ConceptDetail;
+    expect(body.copyRows.map((r) => [r.adId, r.own, r.totals.spendCents])).toEqual([
+      ["scaled-copy", false, 6000 * 100],
+      ["scaled-test", true, 300 * 100],
+    ]);
+    expect(body.copyRows.reduce((n, r) => n + r.totals.spendCents, 0)).toBe(body.concept.copies!.spendCents);
   });
 
   it("counts the tiers on the pod's row", async () => {
