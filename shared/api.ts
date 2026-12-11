@@ -329,6 +329,8 @@ export interface ConceptDetail {
   copyRows: ConceptCopyRow[];
   /** Concept totals per day with any spend or purchases, oldest first. */
   daily: ({ date: string } & Totals)[];
+  /** The same, across every ad in `copyRows` (the test included). */
+  copiesDaily: ({ date: string } & Totals)[];
 }
 
 /** Atria dimensions are multi-valued: a concept counts under each of its themes. */

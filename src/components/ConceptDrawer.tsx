@@ -8,7 +8,7 @@ import { PostDetailPanel } from "../pages/Rankings.tsx";
 import { PlayableThumb } from "./AdPreview.tsx";
 import { WinnerCall } from "./WinnerCall.tsx";
 import { DailyCharts } from "./DailyCharts.tsx";
-import { CpaValue, HitBadge, PodChip, RoasValue, Tag, Thumb, useLockBodyScroll } from "./ui.tsx";
+import { CpaValue, HitBadge, PodChip, RoasValue, Segmented, Tag, Thumb, useLockBodyScroll } from "./ui.tsx";
 
 /** Opens a concept's card over the current page (an open group stays underneath; see drill.ts). */
 export { conceptHref } from "../drill.ts";
@@ -304,15 +304,39 @@ export function ConceptDrawer({
               </ul>
             </section>
 
-            {data.daily.length > 0 && (
-              <section>
-                <h3 className="mb-2 font-extrabold text-ink">Daily</h3>
-                <DailyCharts daily={data.daily} targetCpa={t.targetCpa} />
-              </section>
-            )}
+            <Daily test={data.daily} copies={data.copiesDaily ?? []} hasCopies={(data.copyRows ?? []).some((r) => !r.own && r.totals.spendCents > 0)} targetCpa={t.targetCpa} />
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Daily spend and CPA. With copies elsewhere (a scaling ad set), "All copies" is the default: every ad running
+ * its creatives, BFCM left out, like the All copies box; "The test" is the concept's own ads (owner, Dec 11).
+ */
+function Daily({ test, copies, hasCopies, targetCpa }: { test: ConceptDetail["daily"]; copies: ConceptDetail["daily"]; hasCopies: boolean; targetCpa: number }) {
+  const [view, setView] = useState<"copies" | "test">("copies");
+  const shown = hasCopies && view === "copies" ? copies : test;
+  if (shown.length === 0 && test.length === 0) return null;
+  return (
+    <section>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-extrabold text-ink">Daily</h3>
+        {hasCopies && (
+          <Segmented
+            label="Daily chart covers"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "copies", label: "All copies", title: "Every ad running its image or video, in any campaign but BFCM" },
+              { value: "test", label: "The test", title: "Only the concept's own ads, in its testing ad set" },
+            ]}
+          />
+        )}
+      </div>
+      <DailyCharts daily={shown} targetCpa={targetCpa} />
+    </section>
   );
 }
