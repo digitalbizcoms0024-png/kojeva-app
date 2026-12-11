@@ -306,6 +306,10 @@ export function ConceptsTable({
           ? k.status === "ineligible"
           : k.status === result);
   const data = all && { ...all, rows: all.rows.filter(keep) };
+  // Spend winners / Breakthroughs: the columns show every copy of the creatives since launch (what makes the tier),
+  // and the 3-day test moves to the line under the badge (owner, Dec 11).
+  const fullSpend = result === "spend" || result === "breakthrough";
+  const shownTotals = (k: ConceptsResponse["rows"][number]) => (fullSpend ? (k.copies ?? k.allTime) : k.window);
   return (
     <section>
       <SectionTitle
@@ -394,7 +398,9 @@ export function ConceptsTable({
                 <th className="py-2 pr-3 font-normal">Pod</th>
                 <th className="py-2 pr-3 font-normal">Concept</th>
                 {!inPanel && <th className="py-2 pr-3 font-normal">Judged on</th>}
-                <th className="py-2 pr-3 text-right font-normal">Spend</th>
+                <th className="py-2 pr-3 text-right font-normal" title={fullSpend ? "Every ad running its creatives, in any campaign but BFCM, since launch" : "The concept's test: its first 3 days from $100"}>
+                  {fullSpend ? "Spend, all copies" : "Spend"}
+                </th>
                 <th className="py-2 pr-3 text-right font-normal">CPA</th>
                 <th className="py-2 pr-3 text-right font-normal">ROAS</th>
                 <th className="py-2 font-normal">Result</th>
@@ -443,16 +449,22 @@ export function ConceptsTable({
                       {shortDate(k.firstSpend)} – {shortDate(k.windowEnd)}
                     </td>
                   )}
-                  <td className="num py-2.5 pr-3 text-right text-ink">{money(k.window.spendCents)}</td>
+                  <td className="num py-2.5 pr-3 text-right text-ink">{money(shownTotals(k).spendCents)}</td>
                   <td className="py-2.5 pr-3 text-right">
-                    <CpaValue value={cpa(k.window)} target={targets.targetCpa} warnMax={targets.cpaWarnMax} />
+                    <CpaValue value={cpa(shownTotals(k))} target={targets.targetCpa} warnMax={targets.cpaWarnMax} />
                   </td>
                   <td className="py-2.5 pr-3 text-right">
-                    <RoasValue value={roas(k.window)} target={targets.targetRoas} />
+                    <RoasValue value={roas(shownTotals(k))} target={targets.targetRoas} />
                   </td>
                   <td className="py-2.5">
                     <HitBadge status={k.status} stillRunning={k.stillRunning} tier={k.tier} />
-                    {k.copies && k.copies.spendCents > k.allTime.spendCents && (
+                    {fullSpend && (
+                      <div className="num mt-0.5 text-[11px] text-ink-2" title="The concept's test: its first 3 days from $100, what decided the hit">
+                        Test {shortDate(k.firstSpend)} – {shortDate(k.windowEnd)} <b className="text-ink">{money(k.window.spendCents, { compact: true })}</b> · CPA{" "}
+                        {dollars(cpa(k.window))} · ROAS {roas(k.window)?.toFixed(2) ?? "—"}
+                      </div>
+                    )}
+                    {!fullSpend && k.copies && k.copies.spendCents > k.allTime.spendCents && (
                       // A winner's spend across every copy of its creatives: what makes its tier (owner, Dec 10).
                       <div className="num mt-0.5 text-[11px] text-ink-2" title="Every ad running its creatives, in any campaign but BFCM, since launch">
                         All copies <b className="text-ink">{money(k.copies.spendCents, { compact: true })}</b> · {int(k.copies.purchases)} purch. · ROAS{" "}
