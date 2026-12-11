@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Totals } from "../../shared/metrics.ts";
-import { cpa } from "../../shared/metrics.ts";
+import { cpa, roas } from "../../shared/metrics.ts";
 import { dollars, int, money, shortDate } from "../format.ts";
 
 type Day = { date: string } & Totals;
@@ -18,10 +18,10 @@ function niceMax(v: number): number {
 }
 
 /**
- * Daily spend (bars) and daily CPA (line, with the target as a dashed rule),
- * as two aligned charts sharing one x-axis and one hover position.
+ * Daily spend (bars) and daily ROAS (line, with the target as a dashed rule; CPA until Dec 11, owner),
+ * as two aligned charts sharing one x-axis and one hover position. CPA stays in the tooltip.
  */
-export function DailyCharts({ daily, targetCpa }: { daily: Day[]; targetCpa: number }) {
+export function DailyCharts({ daily, targetRoas }: { daily: Day[]; targetRoas: number }) {
   const [hover, setHover] = useState<number | null>(null);
   if (daily.length === 0) return <div className="py-8 text-center text-sm text-ink-3">No spend in this period.</div>;
 
@@ -31,19 +31,19 @@ export function DailyCharts({ daily, targetCpa }: { daily: Day[]; targetCpa: num
   const barW = Math.max(2, Math.min(18, step - 2)); // 2px gap between adjacent bars
 
   const spendMax = niceMax(Math.max(...daily.map((d) => d.spendCents / 100)));
-  const cpas = daily.map((d) => cpa(d));
-  const cpaMax = niceMax(Math.max(targetCpa * 1.5, ...cpas.map((v) => v ?? 0)));
+  const roases = daily.map((d) => roas(d));
+  const roasMax = niceMax(Math.max(targetRoas * 1.5, ...roases.map((v) => v ?? 0)));
   const ySpend = (v: number) => PAD.t + innerH - (v / spendMax) * innerH;
-  const yCpa = (v: number) => PAD.t + innerH - (Math.min(v, cpaMax) / cpaMax) * innerH;
+  const yRoas = (v: number) => PAD.t + innerH - (Math.min(v, roasMax) / roasMax) * innerH;
 
-  // Break the CPA line on days with no purchases instead of drawing through them.
+  // Break the ROAS line on days with no spend (missing, not zero) instead of drawing through them.
   const segments: string[] = [];
   let cur = "";
-  cpas.forEach((v, i) => {
+  roases.forEach((v, i) => {
     if (v == null) {
       if (cur) segments.push(cur);
       cur = "";
-    } else cur += `${cur ? "L" : "M"}${x(i).toFixed(1)},${yCpa(v).toFixed(1)}`;
+    } else cur += `${cur ? "L" : "M"}${x(i).toFixed(1)},${yRoas(v).toFixed(1)}`;
   });
   if (cur) segments.push(cur);
 
@@ -101,19 +101,19 @@ export function DailyCharts({ daily, targetCpa }: { daily: Day[]; targetCpa: num
       </svg>
 
       <div className="kicker mt-4">
-        Daily CPA · Meta <span className="normal-case">· dashed line = ${targetCpa} target</span>
+        Daily ROAS · Meta <span className="normal-case">· dashed line = {targetRoas} target</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label="Daily CPA line chart">
-        {axis(cpaMax, (v) => `$${v.toFixed(0)}`)}
-        <line x1={PAD.l} x2={W - PAD.r} y1={yCpa(targetCpa)} y2={yCpa(targetCpa)} stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 4" />
-        <text x={W - PAD.r} y={yCpa(targetCpa) - 4} textAnchor="end" fontSize={10} fontWeight={700} fill="var(--accent-ink)">
-          Target ${targetCpa}
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label="Daily ROAS line chart">
+        {axis(roasMax, (v) => v.toFixed(roasMax < 4 ? 1 : 0))}
+        <line x1={PAD.l} x2={W - PAD.r} y1={yRoas(targetRoas)} y2={yRoas(targetRoas)} stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 4" />
+        <text x={W - PAD.r} y={yRoas(targetRoas) - 4} textAnchor="end" fontSize={10} fontWeight={700} fill="var(--accent-ink)">
+          Target {targetRoas}
         </text>
         {segments.map((d) => (
           <path key={d} d={d} fill="none" stroke="var(--chart-line)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         ))}
-        {hover != null && cpas[hover] != null && (
-          <circle cx={x(hover)} cy={yCpa(cpas[hover]!)} r={4} fill="var(--chart-line)" stroke="var(--surface)" strokeWidth={2} />
+        {hover != null && roases[hover] != null && (
+          <circle cx={x(hover)} cy={yRoas(roases[hover]!)} r={4} fill="var(--chart-line)" stroke="var(--surface)" strokeWidth={2} />
         )}
       </svg>
 
@@ -130,6 +130,8 @@ export function DailyCharts({ daily, targetCpa }: { daily: Day[]; targetCpa: num
             <span className="text-right text-ink">{int(hovered.purchases)}</span>
             <span>CPA</span>
             <span className="text-right text-ink">{dollars(cpa(hovered))}</span>
+            <span>ROAS</span>
+            <span className="text-right text-ink">{roas(hovered)?.toFixed(2) ?? "—"}</span>
           </div>
         </div>
       )}

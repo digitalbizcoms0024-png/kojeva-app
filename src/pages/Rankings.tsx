@@ -780,7 +780,7 @@ export function PostDetailPanel({ postId, range, targets, canEdit }: { postId: s
         </div>
       </div>
 
-      <DailyCharts daily={data.daily} targetCpa={targets.targetCpa} />
+      <DailyCharts daily={data.daily} targetRoas={targets.targetRoas} />
 
       <div>
         <h3 className="mb-2 font-extrabold text-ink">Every copy of this post</h3>

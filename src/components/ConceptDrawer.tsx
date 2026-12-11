@@ -304,7 +304,7 @@ export function ConceptDrawer({
               </ul>
             </section>
 
-            <Daily test={data.daily} copies={data.copiesDaily ?? []} hasCopies={(data.copyRows ?? []).some((r) => !r.own && r.totals.spendCents > 0)} targetCpa={t.targetCpa} />
+            <Daily test={data.daily} copies={data.copiesDaily ?? []} hasCopies={(data.copyRows ?? []).some((r) => !r.own && r.totals.spendCents > 0)} targetRoas={t.targetRoas} />
           </div>
         )}
       </div>
@@ -316,7 +316,7 @@ export function ConceptDrawer({
  * Daily spend and CPA. With copies elsewhere (a scaling ad set), "All copies" is the default: every ad running
  * its creatives, BFCM left out, like the All copies box; "The test" is the concept's own ads (owner, Dec 11).
  */
-function Daily({ test, copies, hasCopies, targetCpa }: { test: ConceptDetail["daily"]; copies: ConceptDetail["daily"]; hasCopies: boolean; targetCpa: number }) {
+function Daily({ test, copies, hasCopies, targetRoas }: { test: ConceptDetail["daily"]; copies: ConceptDetail["daily"]; hasCopies: boolean; targetRoas: number }) {
   const [view, setView] = useState<"copies" | "test">("copies");
   const shown = hasCopies && view === "copies" ? copies : test;
   if (shown.length === 0 && test.length === 0) return null;
@@ -336,7 +336,7 @@ function Daily({ test, copies, hasCopies, targetCpa }: { test: ConceptDetail["da
           />
         )}
       </div>
-      <DailyCharts daily={shown} targetCpa={targetCpa} />
+      <DailyCharts daily={shown} targetRoas={targetRoas} />
     </section>
   );
 }
