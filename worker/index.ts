@@ -687,7 +687,7 @@ app.get("/launches", async (c) => {
  * image or video (asset_id), else the same post. Promo campaigns (BFCM) left out, as in the tiers. Read on
  * opening a concept card only: the matching ads, then each one's days by key, in chunks of 90.
  */
-async function conceptCopies(db: D1Database, own: { id: string; post_id: string; asset_id: string | null }[]): Promise<ConceptDetail["copyRows"]> {
+async function conceptCopies(db: D1Database, own: { id: string; post_id: string; asset_id: string | null }[]): Promise<{ rows: ConceptDetail["copyRows"]; daily: ConceptDetail["daily"] }> {
   const assets = [...new Set(own.map((a) => a.asset_id).filter((x): x is string => !!x))];
   const posts = [...new Set(own.filter((a) => !a.asset_id).map((a) => a.post_id))];
   type AdRow = { id: string; name: string; status: string; campaign_name: string | null; adset_name: string | null };
@@ -702,17 +702,26 @@ async function conceptCopies(db: D1Database, own: { id: string; post_id: string;
       for (const r of results) if (!isPromoCampaign(r.campaign_name)) found.set(r.id, r);
     }
   const ids = [...found.keys()];
+  // Per ad per day (the same rows a per-ad total reads): totals per ad, and the Daily chart's "All copies" (owner, Dec 11).
   const totals = new Map<string, Totals>();
+  const byDay = new Map<string, Totals>();
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await db
-      .prepare(`SELECT a.id, ${TOTALS_SQL} FROM ads a CROSS JOIN ad_daily d ON d.ad_id = a.id WHERE a.id IN (${chunk.map((_, j) => `?${j + 1}`).join(",")}) GROUP BY a.id`)
+      .prepare(
+        `SELECT a.id, d.date, d.spend_cents, d.impressions, d.link_clicks, d.purchases, d.revenue_cents
+         FROM ads a CROSS JOIN ad_daily d ON d.ad_id = a.id WHERE a.id IN (${chunk.map((_, j) => `?${j + 1}`).join(",")})`,
+      )
       .bind(...chunk)
       .all<Record<string, unknown>>();
-    for (const r of results) totals.set(String(r.id), toTotals(r));
+    for (const r of results) {
+      const t = toTotals(r);
+      totals.set(String(r.id), addTotals(totals.get(String(r.id)) ?? ZERO_TOTALS, t));
+      byDay.set(String(r.date), addTotals(byDay.get(String(r.date)) ?? ZERO_TOTALS, t));
+    }
   }
   const ownIds = new Set(own.map((a) => a.id));
-  return [...found.values()]
+  const rows = [...found.values()]
     .map((r) => ({
       adId: r.id,
       name: r.name,
@@ -723,6 +732,14 @@ async function conceptCopies(db: D1Database, own: { id: string; post_id: string;
       totals: totals.get(r.id) ?? { ...ZERO_TOTALS },
     }))
     .sort((a, b) => b.totals.spendCents - a.totals.spendCents);
+  return { rows, daily: dailyRows(byDay) };
+}
+
+function dailyRows(byDay: Map<string, Totals>): ConceptDetail["daily"] {
+  return [...byDay]
+    .filter(([, t]) => t.spendCents > 0 || t.purchases > 0)
+    .map(([date, t]) => ({ date, ...t }))
+    .sort((x, y) => x.date.localeCompare(y.date));
 }
 
 app.get("/concepts/:id", async (c) => {
@@ -759,10 +776,10 @@ app.get("/concepts/:id", async (c) => {
     }
     byDay.set(date, addTotals(byDay.get(date) ?? ZERO_TOTALS, t));
   }
-  const copyRows = await conceptCopies(db, ads.results);
+  const copies = await conceptCopies(db, ads.results);
   const body: ConceptDetail = {
     concept,
-    copyRows,
+    copyRows: copies.rows,
     ads: ads.results
       .map((a) => ({
         adId: a.id,
@@ -775,10 +792,8 @@ app.get("/concepts/:id", async (c) => {
         ...perAd.get(a.id)!,
       }))
       .sort((x, y) => y.allTime.spendCents - x.allTime.spendCents),
-    daily: [...byDay]
-      .filter(([, t]) => t.spendCents > 0 || t.purchases > 0)
-      .map(([date, t]) => ({ date, ...t }))
-      .sort((x, y) => x.date.localeCompare(y.date)),
+    daily: dailyRows(byDay),
+    copiesDaily: copies.daily,
   };
   return c.json(body);
 });

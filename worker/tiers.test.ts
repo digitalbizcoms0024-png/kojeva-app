@@ -73,7 +73,10 @@ describe("winner tiers", () => {
       ["scaled-copy", false, 6000 * 100],
       ["scaled-test", true, 300 * 100],
     ]);
-    expect(body.copyRows.reduce((n, r) => n + r.totals.spendCents, 0)).toBe(body.concept.copies!.spendCents);
+    expect(body.copyRows.reduce((n, r) => n + r.totals.spendCents, 0)).toBe(body.concept.copies!.spendCents);    // The Daily chart's "All copies" adds up to the same; "The test" is the concept's own ads (owner, Dec 11).
+    const sum = (d: ConceptDetail["daily"]) => d.reduce((n, r) => n + r.spendCents, 0);
+    expect(sum(body.copiesDaily)).toBe(body.concept.copies!.spendCents);
+    expect(sum(body.daily)).toBe(300 * 100);
   });
 
   it("counts the tiers on the pod's row", async () => {
