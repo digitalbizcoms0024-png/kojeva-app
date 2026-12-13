@@ -338,6 +338,8 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
   const [fullPts, setFullPts] = useState(String(t.scoreFullWinnerPoints));
   const [tierSpend, setTierSpend] = useState(String(t.spendWinnerMinSpend));
   const [tierBreak, setTierBreak] = useState(String(t.breakthroughMinSpend));
+  const [tierSuper, setTierSuper] = useState(String(t.superBreakthroughMinSpend));
+  const [tierElite, setTierElite] = useState(String(t.eliteMinSpend));
   const [tierRoas, setTierRoas] = useState(String(t.tierHoldRoas));
   const [tierCpa, setTierCpa] = useState(String(t.tierHoldCpa));
   const [minDecided, setMinDecided] = useState(String(t.scoreMinDecided));
@@ -368,6 +370,8 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
           scoreFullWinnerPoints: Number(fullPts),
           spendWinnerMinSpend: Number(tierSpend),
           breakthroughMinSpend: Number(tierBreak),
+          superBreakthroughMinSpend: Number(tierSuper),
+          eliteMinSpend: Number(tierElite),
           tierHoldRoas: Number(tierRoas),
           tierHoldCpa: Number(tierCpa),
           scoreMinDecided: Number(minDecided),
@@ -516,16 +520,22 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
       </div>
       <h3 className="mt-6 mb-1 font-extrabold text-ink">Winner tiers</h3>
       <p className="mb-3 max-w-[90ch] text-sm text-ink-3">
-        A concept that hits in testing is a KPI winner. It becomes a Spend winner, then a Breakthrough, once every copy of its creatives
+        A concept that hits in testing is a KPI winner. It becomes a Spend winner, then a Breakthrough, a Super Breakthrough and a $100k Elite, once every copy of its creatives
         (scaling, cost cap, graveyard and its test) has spent these amounts since launch while still near KPI: ROAS at least the first number
         or CPA at most the second. Judged on totals since launch, so a winner that fades drops back a tier.
       </p>
-      <div className="grid gap-4 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Labeled label="Spend winner from ($)">
           <input id="t-tspend" type="number" min="1" step="500" value={tierSpend} onChange={(e) => setTierSpend(e.target.value)} className={field} disabled={!meta.canEdit} />
         </Labeled>
         <Labeled label="Breakthrough from ($)">
           <input id="t-tbreak" type="number" min="1" step="1000" value={tierBreak} onChange={(e) => setTierBreak(e.target.value)} className={field} disabled={!meta.canEdit} />
+        </Labeled>
+        <Labeled label="Super Breakthrough from ($)">
+          <input id="t-tsuper" type="number" min="1" step="5000" value={tierSuper} onChange={(e) => setTierSuper(e.target.value)} className={field} disabled={!meta.canEdit} />
+        </Labeled>
+        <Labeled label="$100k Elite from ($)">
+          <input id="t-telite" type="number" min="1" step="10000" value={tierElite} onChange={(e) => setTierElite(e.target.value)} className={field} disabled={!meta.canEdit} />
         </Labeled>
         <Labeled label="…while ROAS at least">
           <input id="t-troas" type="number" min="0.1" step="0.05" value={tierRoas} onChange={(e) => setTierRoas(e.target.value)} className={field} disabled={!meta.canEdit} />

@@ -1,11 +1,10 @@
 import type { ConceptResult } from "../../shared/api.ts";
-import { cpa, roas, TIER_LABELS, type Targets, type WinnerTier } from "../../shared/metrics.ts";
+import { cpa, NEXT_TIER, roas, TIER_LABELS, tierMinSpend, type Targets } from "../../shared/metrics.ts";
 import { conceptHref } from "../drill.ts";
 import { dollars, money, ratio } from "../format.ts";
 import { Info } from "../glossary.tsx";
 import { PodChip, SectionTitle, TierBadge } from "./ui.tsx";
 
-const NEXT: Partial<Record<WinnerTier, WinnerTier>> = { kpi: "spend", spend: "breakthrough" };
 
 /**
  * Winners on their way to the next tier (owner, Nov 10): spend across all copies against the next
@@ -13,10 +12,10 @@ const NEXT: Partial<Record<WinnerTier, WinnerTier>> = { kpi: "spend", spend: "br
  */
 export function Graduating({ concepts, targets, podIds }: { concepts: ConceptResult[]; targets: Targets; podIds: string[] }) {
   const rows = concepts
-    .filter((k) => k.tier && NEXT[k.tier] && k.copies && podIds.includes(k.podId))
+    .filter((k) => k.tier && NEXT_TIER[k.tier] && k.copies && podIds.includes(k.podId))
     .map((k) => {
-      const next = NEXT[k.tier!]!;
-      const goal = (next === "spend" ? targets.spendWinnerMinSpend : targets.breakthroughMinSpend) * 100;
+      const next = NEXT_TIER[k.tier!]!;
+      const goal = tierMinSpend(next, targets) * 100;
       const r = roas(k.copies!);
       const c = cpa(k.copies!);
       const near = (r != null && r >= targets.tierHoldRoas) || (c != null && c <= targets.tierHoldCpa);

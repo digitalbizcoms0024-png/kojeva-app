@@ -11,7 +11,7 @@ import { PodReach } from "../components/PodReach.tsx";
 import { PodSpend, type SpendView } from "../components/PodSpend.tsx";
 import { shiftDay } from "../components/HeaderControls.tsx";
 import { HeaderControls, type Range } from "../components/HeaderControls.tsx";
-import { addTotals, cpa, isHit, roas, ZERO_TOTALS, type Targets } from "../../shared/metrics.ts";
+import { addTotals, cpa, isHit, roas, TIERS_DESC, ZERO_TOTALS, type Targets } from "../../shared/metrics.ts";
 import { ANGLES, AWARENESS, FORMATS, GROUPS, podActiveOn, podById } from "../../shared/taxonomy.ts";
 import { byStrategist } from "../../shared/strategists.ts";
 import { CpaValue, CsvButton, Empty, HitBadge, Icon, PageHeader, PodChip, RoasValue, SectionTitle, Segmented, Select, LoadError, Skeleton } from "../components/ui.tsx";
@@ -295,12 +295,12 @@ export function ConceptsTable({
   const [pod, setPod] = useState(filter.pod ?? "");
   const [result, setResult] = useState(filter.result ?? "");
   const { data: all, error, retry } = useApi<ConceptsResponse>(`/api/concepts?${qs({ ...filter, result: undefined, range, pod })}`);
-  // "kpi" / "spend" / "breakthrough": winners of that tier (the leaderboard's Winners links).
+  // A tier ("kpi" … "elite"): winners of that tier (the leaderboard's Winners links).
   const keep = (k: ConceptsResponse["rows"][number]) =>
     !result ||
     (result === "hits"
       ? isHit(k.status)
-      : result === "kpi" || result === "spend" || result === "breakthrough"
+      : (TIERS_DESC as string[]).includes(result)
         ? k.tier === result
         : result === "ineligible"
           ? k.status === "ineligible"
@@ -308,7 +308,7 @@ export function ConceptsTable({
   const data = all && { ...all, rows: all.rows.filter(keep) };
   // Spend winners / Breakthroughs: the columns show every copy of the creatives since launch (what makes the tier),
   // and the 3-day test moves to the line under the badge (owner, Dec 11).
-  const fullSpend = result === "spend" || result === "breakthrough";
+  const fullSpend = (TIERS_DESC as string[]).includes(result) && result !== "kpi";
   const shownTotals = (k: ConceptsResponse["rows"][number]) => (fullSpend ? (k.copies ?? k.allTime) : k.window);
   return (
     <section>
@@ -323,6 +323,8 @@ export function ConceptsTable({
               options={[
                 { value: "", label: "All" },
                 { value: "hits", label: "Hits & late hits" },
+                { value: "elite", label: "$100k Elites" },
+                { value: "super_breakthrough", label: "Super Breakthroughs" },
                 { value: "breakthrough", label: "Breakthroughs" },
                 { value: "spend", label: "Spend winners" },
                 { value: "kpi", label: "KPI winners" },

@@ -1,11 +1,11 @@
 import { Info } from "../glossary.tsx";
 import type { MetaResponse, PodRow, PodsResponse } from "../../shared/api.ts";
-import { cpa, podScores, roas, TIER_LABELS, type PodScore, type Targets, type WinnerTier } from "../../shared/metrics.ts";
+import { cpa, podScores, roas, TIER_LABELS, TIERS_DESC, type PodScore, type Targets, type WinnerTier } from "../../shared/metrics.ts";
 import { shiftDay } from "./HeaderControls.tsx";
 import { podActiveOn } from "../../shared/taxonomy.ts";
 import { Sparkline } from "./Sparkline.tsx";
 import { useState } from "react";
-import { CpaValue, Icon, LoadError, RoasValue, SectionTitle, Segmented } from "./ui.tsx";
+import { CpaValue, Icon, LoadError, RoasValue, SectionTitle, Segmented, TierIcon } from "./ui.tsx";
 import { money, pct, shortDate } from "../format.ts";
 import { openDrill } from "../drill.ts";
 
@@ -108,7 +108,7 @@ function Leaderboard({
               title={`See ${r.name}'s ${label}`}
               onClick={() => openDrill({ title: `${r.name} · ${TIER_LABELS[x]}s`, range, filter: { pod: r.podId!, result: x } })}
             >
-              {x !== "kpi" && <Icon name={x === "spend" ? "trend" : "star"} size={13} />}
+              <TierIcon tier={x} />
               {label}
             </button>
           );
@@ -226,7 +226,7 @@ function Leaderboard({
 }
 
 /** Tiers from highest, on the leaderboard. */
-export const TIER_ORDER: WinnerTier[] = ["breakthrough", "spend", "kpi"];
+export const TIER_ORDER: WinnerTier[] = TIERS_DESC;
 
 /** The score's three parts, in the bar's order, in neutral shades (pod and status colors are reserved). */
 const SCORE_PARTS = [
