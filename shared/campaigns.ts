@@ -1,8 +1,9 @@
 // The pods' testing campaigns (owner): "CBO | Internal Pod | Testing", "CBO | Internal Pod | Testing #2"
-// (Nov 17), "CBO | Internal Pod | Testing #3" (natives only, Nov 19) and "CBO | TOF Ads | Test" (Nov 12). Matched as part of the campaign name, any case, so a
+// (Nov 17), "CBO | Internal Pod | Testing #3" (natives only, Nov 19), "CBO | Internal Pod | Spanish | Testing #4"
+// (Spanish re-dubs, Dec 13) and "CBO | TOF Ads | Test" (Nov 12). Matched as part of the campaign name, any case, so a
 // numbered follow-up ("… Testing #3") counts too. Crediting never depends on these: any ad set naming a
 // pod is a test, whatever its campaign. They pick the ads for the Dashboard's new launches and Ad Swipe.
-export const POD_TEST_CAMPAIGNS = ["Internal Pod | Testing", "TOF Ads | Test"] as const;
+export const POD_TEST_CAMPAIGNS = ["Internal Pod | Testing", "Internal Pod | Spanish | Testing", "TOF Ads | Test"] as const;
 
 /** Whether a campaign is one of the pods' testing campaigns. */
 export function isPodTestCampaign(name: string | null | undefined): boolean {

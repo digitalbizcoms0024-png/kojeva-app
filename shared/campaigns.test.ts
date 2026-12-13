@@ -7,6 +7,9 @@ describe("pod testing campaigns", () => {
     expect(isPodTestCampaign("CBO | Internal Pod | Testing #2")).toBe(true);
     expect(isPodTestCampaign("CBO | TOF Ads | Test")).toBe(true);
     expect(isPodTestCampaign("cbo | internal pod | testing #3")).toBe(true);
+    // Spanish re-dubs (owner, Dec 13): "Corto | UGC | Spanish Re-Dubs" launches here. Not natives-only.
+    expect(isPodTestCampaign("CBO | Internal Pod | Spanish | Testing #4")).toBe(true);
+    expect(isNativeTestCampaign("CBO | Internal Pod | Spanish | Testing #4")).toBe(false);
   });
 
   it("leaves scaling, graveyard, promo and agency campaigns out", () => {
