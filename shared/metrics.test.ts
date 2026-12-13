@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TARGETS,
   winnerTier,
+  countTiers,
   ZERO_TIERS,
   type TierCounts,
   podScores,
@@ -263,6 +264,13 @@ describe("podScores", () => {
     expect(podScores([pod({ kpi: 8, spend: 1 }, 9, 1000, 1)], t)[0]!.hitRate).toBe(50);
   });
 
+  it("scores Super Breakthroughs 10 and $100k Elites 15 (owner, Dec 13)", () => {
+    // 1 winner in 50 decided: points ÷ 50 ÷ the full-points standard, × the weight.
+    const [brk, sup, elite] = podScores([pod({ breakthrough: 1 }, 50, 1000, 1), pod({ super_breakthrough: 1 }, 50, 1000, 1), pod({ elite: 1 }, 50, 1000, 1)], t);
+    const per = (points: number) => (points / 50 / t.scoreFullWinnerPoints) * t.scoreWeightHitRate;
+    expect([brk!.hitRate, sup!.hitRate, elite!.hitRate]).toEqual([per(6), per(10), per(15)].map((x) => expect.closeTo(x)));
+  });
+
   it("doesn't move a pod's winners points when another pod does better", () => {
     const alone = podScores([pod({ kpi: 1 }, 10, 1000, 1)], t)[0]!.hitRate;
     const beside = podScores([pod({ kpi: 1 }, 10, 1000, 1), pod({ breakthrough: 5 }, 10, 1000, 1)], t)[0]!.hitRate;
@@ -298,6 +306,18 @@ describe("winnerTier", () => {
     // Shameer Negative Marketing #3: $3,114, not yet $5,000.
     expect(winnerTier("hit", copies(3114, 2.06, 204), t)).toBe("kpi");
     expect(winnerTier("hit", copies(20000, 1.5), t)).toBe("breakthrough");
+  });
+
+  it("adds Super Breakthrough ($50k) and $100k Elite, with Breakthrough from $15k (owner, Dec 13)", () => {
+    expect(winnerTier("hit", copies(14999, 1.6), t)).toBe("spend");
+    expect(winnerTier("hit", copies(15000, 1.6), t)).toBe("breakthrough");
+    expect(winnerTier("hit", copies(49999, 1.6), t)).toBe("breakthrough");
+    expect(winnerTier("hit", copies(50000, 1.6), t)).toBe("super_breakthrough");
+    expect(winnerTier("hit", copies(100000, 1.6), t)).toBe("elite");
+    // Same rule as the other tiers: a $120k winner that faded below ROAS 1.5 and over CPA $16 is a KPI winner.
+    expect(winnerTier("hit", copies(120000, 1.2, 5000), t)).toBe("kpi");
+    // Counted once, at its highest tier.
+    expect(countTiers([winnerTier("hit", copies(100000, 1.6), t)])).toEqual({ ...ZERO_TIERS, elite: 1 });
   });
 
   it("counts CPA as near KPI too, and drops a winner that faded", () => {

@@ -176,6 +176,12 @@ function checkTargets(t: Partial<Targets>): Problem {
   if (t.breakthroughMinSpend !== undefined && !num(t.breakthroughMinSpend, 1, 100_000_000)) return "Breakthrough spend must be a positive amount.";
   if (t.spendWinnerMinSpend !== undefined && t.breakthroughMinSpend !== undefined && t.breakthroughMinSpend <= t.spendWinnerMinSpend)
     return "Breakthrough spend must be above Spend winner spend.";
+  if (t.superBreakthroughMinSpend !== undefined && !num(t.superBreakthroughMinSpend, 1, 100_000_000)) return "Super Breakthrough spend must be a positive amount.";
+  if (t.eliteMinSpend !== undefined && !num(t.eliteMinSpend, 1, 1_000_000_000)) return "Elite spend must be a positive amount.";
+  if (t.breakthroughMinSpend !== undefined && t.superBreakthroughMinSpend !== undefined && t.superBreakthroughMinSpend <= t.breakthroughMinSpend)
+    return "Super Breakthrough spend must be above Breakthrough spend.";
+  if (t.superBreakthroughMinSpend !== undefined && t.eliteMinSpend !== undefined && t.eliteMinSpend <= t.superBreakthroughMinSpend)
+    return "Elite spend must be above Super Breakthrough spend.";
   if (t.tierHoldRoas !== undefined && !num(t.tierHoldRoas, 0.1, 20)) return "The tier ROAS must be between 0.1 and 20.";
   if (t.tierHoldCpa !== undefined && !num(t.tierHoldCpa, 0.01, 10_000)) return "The tier CPA must be a positive amount.";
   if (t.scoreMinDecided !== undefined && !(Number.isInteger(t.scoreMinDecided) && num(t.scoreMinDecided, 0, 100)))
@@ -227,7 +233,7 @@ editing.put("/settings", requireAccess, async (c) => {
     // per request (score in the app), so they alone need no recompute.
     const perRequest = ["rankMinSpendPerDay", "scoreWeightHitRate", "scoreWeightSpend", "scoreWeightRoas", "scoreRoasMinSpend", "scoreFullWinnerPoints", "scoreMinDecided", "freqTopMax", "freqMiddleMax",
       // Tiers are worked out per request from the stored copy totals (loadCopyTotals).
-      "spendWinnerMinSpend", "breakthroughMinSpend", "tierHoldRoas", "tierHoldCpa"];
+      "spendWinnerMinSpend", "breakthroughMinSpend", "superBreakthroughMinSpend", "eliteMinSpend", "tierHoldRoas", "tierHoldCpa"];
     if (Object.keys(body.targets).some((k) => !perRequest.includes(k))) await bumpStats(db);
   }
   if (body.attribution) {

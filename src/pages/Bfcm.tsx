@@ -8,7 +8,7 @@ import { useApi } from "../api.ts";
 import { FrequencyValue } from "../components/PodReach.tsx";
 import { HeaderControls } from "../components/HeaderControls.tsx";
 import { TrendCharts } from "../components/TrendCharts.tsx";
-import { CpaValue, CsvButton, Empty, HitBadge, Icon, LoadError, PageHeader, PodChip, PodSwatch, RoasValue, SectionTitle, Segmented, Stat, Tag, Thumb } from "../components/ui.tsx";
+import { CpaValue, CsvButton, Empty, HitBadge, LoadError, PageHeader, PodChip, PodSwatch, RoasValue, SectionTitle, Segmented, Stat, Tag, TierIcon, Thumb } from "../components/ui.tsx";
 import { dollars, downloadCsv, int, money, pct, shortDate } from "../format.ts";
 
 type View = BfcmView;
@@ -221,13 +221,15 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
   const csv = () =>
     downloadCsv(
       `bfcm-by-pod-${win[0]}-${win[1]}.csv`,
-      ["Group", "Score", "KPI winners", "Spend winners", "Breakthroughs", "Hits", "Decided", "Hit rate", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
+      ["Group", "Score", "KPI winners", "Spend winners", "Breakthroughs", "Super Breakthroughs", "$100k Elites", "Hits", "Decided", "Hit rate", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
       groups.map((g) => [
         g.name,
         Math.round(g.score.score),
         g.tiers.kpi,
         g.tiers.spend,
         g.tiers.breakthrough,
+        g.tiers.super_breakthrough,
+        g.tiers.elite,
         g.hits,
         g.hits + g.misses,
         g.hits + g.misses ? (g.hits / (g.hits + g.misses)).toFixed(3) : null,
@@ -355,7 +357,7 @@ function GroupRows({ g, rank, share, t, open, onToggle }: { g: Group; rank: numb
             <span className="flex flex-col items-start gap-0.5 text-xs">
               {TIER_ORDER.filter((x) => g.tiers[x] > 0).map((x) => (
                 <span key={x} className={`inline-flex items-center gap-1 whitespace-nowrap ${x === "kpi" ? "text-ink-2" : "font-bold text-ink"}`}>
-                  {x !== "kpi" && <Icon name={x === "spend" ? "trend" : "star"} size={12} />}
+                  <TierIcon tier={x} size={12} />
                   {g.tiers[x]} {TIER_LABELS[x]}
                   {g.tiers[x] === 1 ? "" : "s"}
                 </span>

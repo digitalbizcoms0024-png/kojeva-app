@@ -38,13 +38,13 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, size = 18, className = "" }: { name: IconName; size?: number; className?: string }) {
+export function Icon({ name, size = 18, className = "", fill = "none" }: { name: IconName; size?: number; className?: string; fill?: string }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={fill}
       stroke="currentColor"
       strokeWidth={2}
       strokeLinecap="round"
@@ -459,12 +459,26 @@ const TIER_STYLE: Record<WinnerTier, { icon: IconName; className: string }> = {
   kpi: { icon: "check", className: "border border-ink text-ink" },
   spend: { icon: "trend", className: "border border-ink bg-ink text-page" },
   breakthrough: { icon: "star", className: "border border-accent-ink bg-accent-ink text-white" },
+  // Silver star and gold trophy (owner, Dec 13): metal fills with dark text, the same in both themes.
+  super_breakthrough: { icon: "star", className: "border border-[var(--tier-silver-line)] bg-[var(--tier-silver)] text-[#201e1d]" },
+  elite: { icon: "trophy", className: "border border-[var(--tier-gold-line)] bg-[var(--tier-gold)] text-[#201e1d]" },
 };
+
+/**
+ * A scaled winner's icon beside its count (leaderboards): Spend trend, Breakthrough star, Super Breakthrough
+ * silver star, $100k Elite gold trophy (owner, Dec 13). KPI winners have none. Always next to the tier's name.
+ */
+export function TierIcon({ tier, size = 13 }: { tier: WinnerTier; size?: number }) {
+  if (tier === "kpi") return null;
+  if (tier === "super_breakthrough") return <Icon name="star" size={size} fill="var(--tier-silver)" className="text-[var(--tier-silver-line)]" />;
+  if (tier === "elite") return <Icon name="trophy" size={size} fill="var(--tier-gold)" className="text-[var(--tier-gold-line)]" />;
+  return <Icon name={tier === "spend" ? "trend" : "star"} size={size} />;
+}
 
 /** A winner tier as a small labelled chip (with a count on the leaderboard). Icon + words: never color alone. */
 export function TierBadge({ tier, count, short = false }: { tier: WinnerTier; count?: number; short?: boolean }) {
   const s = TIER_STYLE[tier];
-  const label = short ? { kpi: "KPI", spend: "Spend", breakthrough: "Breakthrough" }[tier] : TIER_LABELS[tier];
+  const label = short ? { kpi: "KPI", spend: "Spend", breakthrough: "Breakthrough", super_breakthrough: "Super Breakthrough", elite: "$100k Elite" }[tier] : TIER_LABELS[tier];
   return (
     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${s.className}`}>
       <Icon name={s.icon} size={12} />
