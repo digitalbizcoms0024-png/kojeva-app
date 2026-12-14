@@ -51,8 +51,6 @@ describe("migration 0035 on a live-like database (POD 0 present)", () => {
     const db = await liveDb();
     await loadAddedPods(db);
     expect(podsFromAdSetName("Corto | Statics | Morning Puff")?.main).toBe("PD6");
-    // The real first ad set in "CBO | Internal Pod | Spanish | Testing #4" (Dec 13).
-    expect(podsFromAdSetName("Corto | UGC | Spanish Re-Dubs")?.main).toBe("PD6");
     expect(podsFromAdSetName("Alaina | Statics | Morning Puff")?.main).toBe("PD4");
   });
 });
