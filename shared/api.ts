@@ -314,6 +314,8 @@ export interface ConceptCopyRow {
   adsetName: string | null;
   /** One of the concept's own test ads. */
   own: boolean;
+  /** Matched by ad code only: a copy launched as a new post, e.g. a landing-page test (Dec 15). */
+  byCode?: boolean;
   totals: Totals;
 }
 

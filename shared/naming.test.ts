@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAdName, parseAdName, suggestPodCode, validateNameFields } from "./naming.ts";
+import { adCode, buildAdName, parseAdName, suggestPodCode, validateNameFields } from "./naming.ts";
 
 // Real Kojeva ad names (Ads Manager, Oct 2026).
 describe("parseAdName — legacy names", () => {
@@ -135,5 +135,35 @@ describe("suggestPodCode", () => {
       podCode: "HAR",
       reason: "from HxM prefix",
     });
+  });
+});
+
+describe("adCode (copies launched as new posts, Dec 15)", () => {
+  const test0 = "26 NOV 2026 | VIDEO | MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 |  | Adrian | AI UGC | Reaction Greenscreen";
+  const code = "mxa-1-ad123 - combine winning ads (greenscreen)-ads-597";
+  it("is the same for the test ad, its Post ID copy and its landing-page copies", () => {
+    expect(adCode(test0)).toBe(code);
+    expect(adCode(`${test0} | Post ID`)).toBe(code);
+    expect(adCode("11 DEC 2026 | VIDEO | MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597")).toBe(code);
+    expect(adCode("MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597")).toBe(code);
+    expect(adCode("MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 | Kojeva")).toBe(code);
+    expect(adCode("MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 - Copy")).toBe(code);
+  });
+  it("keeps a brief's hooks, variants and iterations apart", () => {
+    expect(adCode("11 DEC 2026 | VIDEO | Kojeva ADS-597 Iteration 1 - Alt B - Creator 2 reveal only")).not.toBe(code);
+    expect(adCode("15 DEC 2026 | VIDEO | ADS-98_H1_no-salt-card_v6")).not.toBe(adCode("15 DEC 2026 | VIDEO | ADS-98_H2_ice-roller-decoy_v6"));
+    expect(adCode("ADS-921 | W54-S14 | VA")).toBe("ads-921 | w54-s14 | va");
+    expect(adCode("ADS-921 | W54-S14 | VA")).not.toBe(adCode("ADS-921 | W54-S14 | VB"));
+  });
+  it("drops the file extension and the pod part", () => {
+    expect(adCode("23 NOV 2026 | VIDEO | MAxERxMM-2-012_YAP_TOF_GP_ADS-333.mp4")).toBe("maxerxmm-2-012_yap_tof_gp_ads-333");
+    expect(adCode("01 DEC 2026 | VIDEO | ShameerxCoco_ADS-561_music-only-product-demo-3-ai-ugc_hook2 | Shameer | AI UGC | Music Only Product Demo 3")).toBe(
+      "shameerxcoco_ads-561_music-only-product-demo-3-ai-ugc_hook2",
+    );
+  });
+  it("is null without a tracker code", () => {
+    expect(adCode("26 NOV 2026 | VIDEO | Static 3 | Post ID")).toBeNull();
+    expect(adCode("HAR-V612 | Depuff | UGC")).toBeNull();
+    expect(adCode("Downloads ADS-x")).toBeNull();
   });
 });

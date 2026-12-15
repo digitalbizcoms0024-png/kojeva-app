@@ -684,22 +684,28 @@ app.get("/launches", async (c) => {
 /** One concept's card: its result, each of its ads, and its days (each ad's days read by key). */
 /**
  * Every ad running one of a concept's creatives, matched like winner tiers (computeCopyTotals): the same
- * image or video (asset_id), else the same post. Promo campaigns (BFCM) left out, as in the tiers. Read on
+ * image or video (asset_id), else the same post, or the same ad code (adCode). Promo campaigns (BFCM) left out, as in the tiers. Read on
  * opening a concept card only: the matching ads, then each one's days by key, in chunks of 90.
  */
-async function conceptCopies(db: D1Database, own: { id: string; post_id: string; asset_id: string | null }[]): Promise<{ rows: ConceptDetail["copyRows"]; daily: ConceptDetail["daily"] }> {
+async function conceptCopies(
+  db: D1Database,
+  own: { id: string; post_id: string; asset_id: string | null; ad_code: string | null }[],
+): Promise<{ rows: ConceptDetail["copyRows"]; daily: ConceptDetail["daily"] }> {
   const assets = [...new Set(own.map((a) => a.asset_id).filter((x): x is string => !!x))];
   const posts = [...new Set(own.filter((a) => !a.asset_id).map((a) => a.post_id))];
+  const codes = [...new Set(own.map((a) => a.ad_code).filter((x): x is string => !!x))];
   type AdRow = { id: string; name: string; status: string; campaign_name: string | null; adset_name: string | null };
-  const found = new Map<string, AdRow>();
-  for (const [col, list] of [["asset_id", assets], ["post_id", posts]] as const)
+  const found = new Map<string, AdRow & { byCode: boolean }>();
+  // Same creative first; then the same ad code (copies launched as new posts, Dec 15), marked as such.
+  for (const [col, list] of [["asset_id", assets], ["post_id", posts], ["ad_code", codes]] as const)
     for (let i = 0; i < list.length; i += 90) {
       const chunk = list.slice(i, i + 90);
       const { results } = await db
         .prepare(`SELECT id, name, status, campaign_name, adset_name FROM ads WHERE ${col} IN (${chunk.map((_, j) => `?${j + 1}`).join(",")})`)
         .bind(...chunk)
         .all<AdRow>();
-      for (const r of results) if (!isPromoCampaign(r.campaign_name)) found.set(r.id, r);
+      for (const r of results)
+        if (!isPromoCampaign(r.campaign_name) && !found.has(r.id)) found.set(r.id, { ...r, byCode: col === "ad_code" });
     }
   const ids = [...found.keys()];
   // Per ad per day (the same rows a per-ad total reads): totals per ad, and the Daily chart's "All copies" (owner, Dec 11).
@@ -729,6 +735,7 @@ async function conceptCopies(db: D1Database, own: { id: string; post_id: string;
       campaignName: r.campaign_name,
       adsetName: r.adset_name,
       own: ownIds.has(r.id),
+      byCode: r.byCode && !ownIds.has(r.id),
       totals: totals.get(r.id) ?? { ...ZERO_TOTALS },
     }))
     .sort((a, b) => b.totals.spendCents - a.totals.spendCents);
@@ -750,11 +757,11 @@ app.get("/concepts/:id", async (c) => {
   const [ads, days] = await Promise.all([
     db
       .prepare(
-        `SELECT a.id, a.post_id, a.asset_id, a.name, a.status, a.campaign_name, p.media_type, p.thumbnail_url
+        `SELECT a.id, a.post_id, a.asset_id, a.ad_code, a.name, a.status, a.campaign_name, p.media_type, p.thumbnail_url
          FROM ads a JOIN posts p ON p.id = a.post_id WHERE a.concept_id = ?1`,
       )
       .bind(id)
-      .all<{ id: string; post_id: string; asset_id: string | null; name: string; status: string; campaign_name: string | null; media_type: string; thumbnail_url: string | null }>(),
+      .all<{ id: string; post_id: string; asset_id: string | null; ad_code: string | null; name: string; status: string; campaign_name: string | null; media_type: string; thumbnail_url: string | null }>(),
     db
       .prepare(
         `SELECT a.id, d.date, d.spend_cents, d.impressions, d.link_clicks, d.purchases, d.revenue_cents

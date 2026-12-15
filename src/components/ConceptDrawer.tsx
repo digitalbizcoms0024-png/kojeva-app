@@ -23,12 +23,13 @@ const range = (from: string, to: string) => (from === to ? shortDate(from) : `${
 function Copies({ rows, meta }: { rows: ConceptCopyRow[]; meta: MetaResponse }) {
   if (rows.length === 0) return null;
   const total = rows.reduce<Totals>((acc, r) => addTotals(acc, r.totals), ZERO_TOTALS);
-  type Group = { key: string; campaign: string; adset: string; own: boolean; ads: number; live: number; totals: Totals };
+  type Group = { key: string; campaign: string; adset: string; own: boolean; byCode: boolean; ads: number; live: number; totals: Totals };
   const groups = new Map<string, Group>();
   for (const r of rows) {
     const key = `${r.campaignName ?? ""}|${r.adsetName ?? ""}`;
-    const g = groups.get(key) ?? { key, campaign: r.campaignName ?? "—", adset: r.adsetName ?? "—", own: false, ads: 0, live: 0, totals: ZERO_TOTALS };
+    const g = groups.get(key) ?? { key, campaign: r.campaignName ?? "—", adset: r.adsetName ?? "—", own: false, byCode: false, ads: 0, live: 0, totals: ZERO_TOTALS };
     g.own ||= r.own;
+    g.byCode ||= !!r.byCode;
     g.ads++;
     if (r.status === "ACTIVE") g.live++;
     g.totals = addTotals(g.totals, r.totals);
@@ -42,7 +43,7 @@ function Copies({ rows, meta }: { rows: ConceptCopyRow[]; meta: MetaResponse }) 
         All copies · {rows.length} {rows.length === 1 ? "ad" : "ads"} in {campaigns} {campaigns === 1 ? "campaign" : "campaigns"}
       </h3>
       <p className="mb-2 text-xs text-ink-3">
-        Every ad running its image or video, in any campaign, since launch: the spend behind Spend winner and Breakthrough. BFCM copies are left out.
+        Every ad running its image or video, or with the same ad code (copies made as new posts, like landing-page tests), in any campaign, since launch: the spend behind its winner tier. BFCM copies are left out.
       </p>
       <Numbers t={total} meta={meta} />
       <table className="mt-3 w-full text-sm">
@@ -63,6 +64,7 @@ function Copies({ rows, meta }: { rows: ConceptCopyRow[]; meta: MetaResponse }) 
                 <div className="text-xs text-ink-3">
                   {g.adset}
                   {g.own && " · the test"}
+                  {g.byCode && " · same ad code"}
                 </div>
               </td>
               <td className="num py-1.5 pr-2 text-right text-ink-2" title={`${g.live} running now`}>

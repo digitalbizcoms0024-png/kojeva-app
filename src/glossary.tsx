@@ -80,7 +80,7 @@ export function terms(t: Targets): Record<TermId, Term> {
     winnerTiers: {
       group: "Testing",
       term: "Winner tiers",
-      text: `A concept that hits in testing is a KPI winner. It becomes a Spend winner once every copy of its creatives (its test plus scaling, cost cap and graveyard copies) has spent $${t.spendWinnerMinSpend.toLocaleString("en-US")} since launch, a Breakthrough at $${t.breakthroughMinSpend.toLocaleString("en-US")}, a Super Breakthrough (silver star) at $${t.superBreakthroughMinSpend.toLocaleString("en-US")} and a $100k Elite (gold trophy) at $${t.eliteMinSpend.toLocaleString("en-US")}, while still near KPI since launch: ROAS ${t.tierHoldRoas}+ or CPA $${t.tierHoldCpa} or less. A winner counts once, at its highest tier, and a winner that fades drops back a tier. A super-hit call is at least a Spend winner.`,
+      text: `A concept that hits in testing is a KPI winner. It becomes a Spend winner once every copy of its creatives (its test plus scaling, cost cap, graveyard and landing-page test copies; a copy launched as a new post counts when its ad code matches, like "…-ADS-597") has spent $${t.spendWinnerMinSpend.toLocaleString("en-US")} since launch, a Breakthrough at $${t.breakthroughMinSpend.toLocaleString("en-US")}, a Super Breakthrough (silver star) at $${t.superBreakthroughMinSpend.toLocaleString("en-US")} and a $100k Elite (gold trophy) at $${t.eliteMinSpend.toLocaleString("en-US")}, while still near KPI since launch: ROAS ${t.tierHoldRoas}+ or CPA $${t.tierHoldCpa} or less. A winner counts once, at its highest tier, and a winner that fades drops back a tier. A super-hit call is at least a Spend winner.`,
     },
     outboundCpc: {
       group: "Numbers",

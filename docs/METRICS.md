@@ -59,8 +59,10 @@ Totals for a post = sum over **all its copies** (every ad sharing the post ID).
 - **Hit rate** = hits ÷ (hits + misses).
 - **Winner tiers** (owner, Nov 10; `winnerTier` in `shared/metrics.ts`): a concept that won its test (hit,
   late hit or Hit (call)) is a **KPI winner**. It graduates to a **Spend winner** once every copy of the
-  creatives tested in it (same video/image `asset_id`, else the same post, in any ad set: its test plus
-  scaling, cost cap and graveyard copies; `loadCopyTotals` in `worker/queries.ts`, once per sync) has spent
+  creatives tested in it (same video/image `asset_id`, else the same post, or the same **ad code** (`ads.ad_code`,
+  Dec 15: copies launched as new posts, like landing-page tests; see NAMING.md), in any ad set: its test plus
+  scaling, cost cap, graveyard and LP-test copies; `loadCopyTotals` in `worker/queries.ts`, once per sync; each
+  ad once) has spent
   `spendWinnerMinSpend` ($5,000) since launch, to a **Breakthrough** at `breakthroughMinSpend` ($15,000;
   $20,000 until Dec 13, migration 0037), a **Super Breakthrough** (silver star) at `superBreakthroughMinSpend`
   ($50,000) and a **$100k Elite** (gold trophy) at `eliteMinSpend` ($100,000; owner, Dec 13), while still near KPI on those copies since launch: ROAS ≥ `tierHoldRoas` (1.5) or CPA ≤ `tierHoldCpa` ($16).

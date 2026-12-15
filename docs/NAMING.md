@@ -46,6 +46,19 @@ First match wins:
 6. A legacy prefix configured in Settings (none configured; prefixes like "HxM" are random).
 7. **Launched before the pods started** → Agency. The start date is detected as the first ad in a
    strategist-named ad set, unless `podsStartDate` is set in the `attribution` setting.
+8. **A copy of a pod's creative** (owner, Dec 15; `copyCredit`, source `copy`): a post nothing above names,
+   with the same **ad code** as a post that has a pod, takes that pod (the earliest such post's). Landing-page
+   tests re-upload a winner into "LP Tests | Listicle6 | Top Ads" as a new video and post, so only the name
+   ties it to the pod. Hand-set pods never move.
+
+**Ad code** (`adCode` in `shared/naming.ts`, stored as `ads.ad_code`, migration 0039): the creative's own
+name: without the launch date and type ("26 NOV 2026 | VIDEO | "), " - Copy", the file extension, and
+everything from the first empty, "Post ID", "Kojeva" or pod/strategist part on; lowercased. Only names with
+a creative tracker number (`ADS-597`) have one. "…MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 |  |
+Adrian | …" and its LP copy "MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 | Kojeva" share it; the
+brief's other creatives ("Kojeva ADS-597 Iteration 1 - Alt B …", hooks "ADS-98_H1…" / "ADS-98_H2…") don't,
+because the tracker number alone names a brief, not a video. Copies matched this way count toward the winner
+tier and the concept card's All copies too (see METRICS.md).
 
 Anything left (launched after pods started, untraceable) goes to **Needs Tagging**. The agency
 is shown beside the pods with its own hit rate, never inside a pod's numbers.

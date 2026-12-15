@@ -424,7 +424,7 @@ async function computeConcepts(db: D1Database): Promise<ConceptResult[]> {
 
 /**
  * Each concept's totals since launch across every copy of the creatives tested in it: the same video or
- * image (`asset_id`, else the same post) in any ad set, testing ads included (winner tiers). Only for
+ * image (`asset_id`, else the same post) or the same ad code (`ad_code`, Dec 15) in any ad set, testing ads included (winner tiers). Only for
  * concepts that won by the numbers or spent enough to be called a winner. Per sync (stats version); the
  * days of those ads only, read by key.
  */
@@ -441,20 +441,23 @@ async function computeCopyTotals(db: D1Database): Promise<Record<string, Totals>
   );
   if (wanted.size === 0) return {};
   const { results: ads } = await db
-    .prepare("SELECT id, post_id, asset_id, concept_id, campaign_name FROM ads")
-    .all<{ id: string; post_id: string; asset_id: string | null; concept_id: string | null; campaign_name: string | null }>();
-  const creative = (a: { asset_id: string | null; post_id: string }) => a.asset_id ?? `post:${a.post_id}`;
+    .prepare("SELECT id, post_id, asset_id, ad_code, concept_id, campaign_name FROM ads")
+    .all<{ id: string; post_id: string; asset_id: string | null; ad_code: string | null; concept_id: string | null; campaign_name: string | null }>();
+  // An ad's creative: the same image or video (else post), and its ad code, so copies launched as new
+  // posts with a re-uploaded video count too (landing-page tests, owner Dec 15).
+  const keys = (a: { asset_id: string | null; post_id: string; ad_code: string | null }) =>
+    a.ad_code ? [a.asset_id ?? `post:${a.post_id}`, `code:${a.ad_code}`] : [a.asset_id ?? `post:${a.post_id}`];
   const conceptsOf = new Map<string, Set<string>>(); // creative → concepts it was tested in
   for (const a of ads) {
     if (!a.concept_id || !wanted.has(a.concept_id)) continue;
-    conceptsOf.set(creative(a), (conceptsOf.get(creative(a)) ?? new Set()).add(a.concept_id));
+    for (const k of keys(a)) conceptsOf.set(k, (conceptsOf.get(k) ?? new Set()).add(a.concept_id));
   }
-  const adsOf = new Map<string, string[]>(); // concept → every copy's ad id
+  const adsOf = new Map<string, Set<string>>(); // concept → every copy's ad id (once, matched either way)
   // Copies in a promo campaign (BFCM) don't count toward a winner's tier (owner, Nov 25).
   for (const a of ads)
     if (!isPromoCampaign(a.campaign_name))
-      for (const k of conceptsOf.get(creative(a)) ?? []) adsOf.set(k, [...(adsOf.get(k) ?? []), a.id]);
-  const ids = [...new Set([...adsOf.values()].flat())];
+      for (const key of keys(a)) for (const k of conceptsOf.get(key) ?? []) adsOf.set(k, (adsOf.get(k) ?? new Set()).add(a.id));
+  const ids = [...new Set([...adsOf.values()].flatMap((x) => [...x]))];
   const perAd = new Map<string, Totals>();
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
@@ -468,7 +471,7 @@ async function computeCopyTotals(db: D1Database): Promise<Record<string, Totals>
     for (const r of results) perAd.set(String(r.ad_id), toTotals(r));
   }
   const out: Record<string, Totals> = {};
-  for (const [k, list] of adsOf) out[k] = list.reduce((acc, id) => addTotals(acc, perAd.get(id) ?? ZERO_TOTALS), ZERO_TOTALS);
+  for (const [k, list] of adsOf) out[k] = [...list].reduce((acc, id) => addTotals(acc, perAd.get(id) ?? ZERO_TOTALS), ZERO_TOTALS);
   return out;
 }
 

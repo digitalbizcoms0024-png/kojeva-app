@@ -527,7 +527,7 @@ export function TaggingPage({ meta, onChanged, range }: { meta: MetaResponse; on
                               Manual · use auto
                             </button>
                           ) : a.podSource ? (
-                            `Auto · ${a.podSource === "adset" ? "ad set" : a.podSource === "era" ? "pre-pods" : "ad name"}`
+                            `Auto · ${a.podSource === "adset" ? "ad set" : a.podSource === "era" ? "pre-pods" : a.podSource === "copy" ? "copy (ad code)" : "ad name"}`
                           ) : (
                             "Auto · not found"
                           )}
