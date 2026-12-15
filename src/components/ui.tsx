@@ -89,6 +89,7 @@ const SOURCE_LABEL: Record<string, string> = {
   era: "because it launched before the pods started",
   name: "from the ad name",
   manual: "by hand",
+  copy: "from the creative it copies (same ad code)",
 };
 
 /** A pod's color as a small square. Always shown next to the pod's name. */

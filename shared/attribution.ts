@@ -3,7 +3,7 @@
 import { parseAdName, suggestPodCode } from "./naming.ts";
 import { AGENCY, allPods, type Group, type PodCode } from "./taxonomy.ts";
 
-export type PodSource = "manual" | "name" | "adset" | "era";
+export type PodSource = "manual" | "name" | "adset" | "era" | "copy";
 
 export interface AttributionAd {
   name: string;
@@ -115,4 +115,33 @@ export function attributePod(
   if (settings.podsStartDate && origin.createdTime && origin.createdTime < settings.podsStartDate)
     return { podCode: AGENCY.code, source: "era", reason: "launched before the pods started" };
   return null;
+}
+
+/**
+ * Pods for posts that nothing names (`open`), from another post of the same creative: one sharing an ad
+ * code (`adCode`) whose pod is known (owner, Dec 15: landing-page test copies are new posts in "LP Tests | …"
+ * ad sets). The earliest post with a pod wins, so the copies follow the pod that made the creative.
+ */
+export function copyCredit(
+  posts: { postId: string; createdTime: string; codes: (string | null)[]; podId: string | null; coPodId: string | null; open: boolean }[],
+): Map<string, { podId: string; coPodId: string | null }> {
+  const byCode = new Map<string, { podId: string; coPodId: string | null; createdTime: string }>();
+  for (const p of posts) {
+    if (!p.podId) continue;
+    for (const code of p.codes) {
+      if (!code) continue;
+      const had = byCode.get(code);
+      if (!had || p.createdTime < had.createdTime) byCode.set(code, { podId: p.podId, coPodId: p.coPodId, createdTime: p.createdTime });
+    }
+  }
+  const out = new Map<string, { podId: string; coPodId: string | null }>();
+  for (const p of posts) {
+    if (!p.open) continue;
+    const found = p.codes
+      .map((c) => (c ? byCode.get(c) : undefined))
+      .filter((x) => !!x)
+      .sort((a, b) => a.createdTime.localeCompare(b.createdTime))[0];
+    if (found) out.set(p.postId, { podId: found.podId, coPodId: found.coPodId });
+  }
+  return out;
 }

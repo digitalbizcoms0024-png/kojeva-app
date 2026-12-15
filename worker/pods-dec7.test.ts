@@ -53,4 +53,29 @@ describe("migration 0035 on a live-like database (POD 0 present)", () => {
     expect(podsFromAdSetName("Corto | Statics | Morning Puff")?.main).toBe("PD6");
     expect(podsFromAdSetName("Alaina | Statics | Morning Puff")?.main).toBe("PD4");
   });
+
+  it("removes Corto completely with 0038 (owner, Dec 14): pod, concepts, editor link and crediting", async () => {
+    const db = await liveDb();
+    await db.batch([
+      db.prepare("INSERT INTO posts (id, media_type) VALUES ('p-c', 'video')"),
+      db.prepare("INSERT INTO ads (id, post_id, name, adset_id, adset_name, campaign_name, status) VALUES ('c1', 'p-c', 'c1', 's1', 'Corto | UGC | Spanish Re-Dubs', 'CBO | Internal Pod | Spanish | Testing #4', 'ACTIVE')"),
+      db.prepare("INSERT INTO assignments (post_id, pod_id, pod_source) VALUES ('p-c', 'pod-6', 'adset')"),
+      db.prepare("INSERT INTO concepts (id, adset_id, adset_name, pod_id, label) VALUES ('k-c', 's1', 'Corto | UGC | Spanish Re-Dubs', 'pod-6', 'UGC | Spanish Re-Dubs')"),
+      db.prepare("UPDATE ads SET concept_id = 'k-c' WHERE id = 'c1'"),
+      db.prepare("INSERT INTO editors (id, name, pod_id) VALUES ('ed-corto', 'Corto', 'pod-6')"),
+    ]);
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(new URL("../migrations/0038_remove_corto.sql", import.meta.url), "utf8");
+    for (const stmt of sql.replace(/--.*$/gm, "").split(";").map((x) => x.trim()).filter(Boolean)) await db.prepare(stmt).run();
+    expect(await db.prepare("SELECT id FROM pods WHERE id = 'pod-6'").first()).toBeNull();
+    expect(await db.prepare("SELECT id FROM concepts WHERE pod_id = 'pod-6'").first()).toBeNull();
+    expect(await db.prepare("SELECT concept_id FROM ads WHERE id = 'c1'").first()).toEqual({ concept_id: null });
+    expect(await db.prepare("SELECT pod_id, pod_source FROM assignments WHERE post_id = 'p-c'").first()).toEqual({ pod_id: null, pod_source: null });
+    expect(await db.prepare("SELECT pod_id FROM editors WHERE id = 'ed-corto'").first()).toEqual({ pod_id: null });
+    // Alaina stays.
+    expect(await db.prepare("SELECT id FROM pods WHERE id = 'pod-4'").first()).toEqual({ id: "pod-4" });
+    await loadAddedPods(db);
+    expect(podsFromAdSetName("Corto | UGC | Spanish Re-Dubs")?.main).not.toBe("PD6");
+    expect(podsFromAdSetName("Alaina | Statics | Morning Puff")?.main).toBe("PD4");
+  });
 });

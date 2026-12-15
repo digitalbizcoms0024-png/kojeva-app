@@ -1,11 +1,11 @@
 // Pulls ads and daily insights from Meta into D1. See docs/ROADMAP.md → Phase 1.
 import { bumpStats } from "../cache.ts";
 import { loadAddedPods } from "../pods.ts";
-import { attributePod, DEFAULT_ATTRIBUTION, detectPodsStart, type AttributionSettings } from "../../shared/attribution.ts";
+import { attributePod, copyCredit, DEFAULT_ATTRIBUTION, detectPodsStart, type AttributionSettings } from "../../shared/attribution.ts";
 import { isNativeTestCampaign } from "../../shared/campaigns.ts";
 import { classify } from "../../shared/classify.ts";
 import { buildConcepts } from "../../shared/concepts.ts";
-import { parseAdName } from "../../shared/naming.ts";
+import { adCode, parseAdName } from "../../shared/naming.ts";
 import { podByCode, type PodCode } from "../../shared/taxonomy.ts";
 import { decrypt } from "../crypto.ts";
 import type { Env } from "../env.ts";
@@ -349,10 +349,11 @@ async function setSetting(db: D1Database, key: string, value: unknown) {
 export async function attribute(db: D1Database) {
   await loadAddedPods(db);
   const [{ results: ads }, { results: stored }, prefix, attr] = await Promise.all([
-    db.prepare("SELECT id, post_id, name, adset_id, adset_name, campaign_name, created_time, concept_id, asset_id FROM ads").all<{
+    db.prepare("SELECT id, post_id, name, adset_id, adset_name, campaign_name, created_time, concept_id, asset_id, ad_code FROM ads").all<{
       id: string;
       post_id: string;
       asset_id: string | null;
+      ad_code: string | null;
       name: string;
       adset_id: string | null;
       adset_name: string | null;
@@ -380,12 +381,43 @@ export async function attribute(db: D1Database) {
 
   const now = new Date().toISOString();
   const stmts: D1PreparedStatement[] = [];
+
+  // Each ad's creative code (adCode), stored so the copy lookups can use the index. Written only when it changed.
+  const codeOf = new Map(ads.map((a) => [a.id, adCode(a.name)]));
+  for (const a of ads) {
+    const code = codeOf.get(a.id) ?? null;
+    if ((a.ad_code ?? null) !== code) stmts.push(db.prepare("UPDATE ads SET ad_code = ?2 WHERE id = ?1").bind(a.id, code));
+  }
+  const codesChanged = stmts.length > 0;
+
+  const pods = new Map(
+    [...byPost].map(([postId, list]) => [
+      postId,
+      attributePod(
+        list.map((a) => ({ name: a.name, adsetName: a.adset_name, createdTime: a.created_time })),
+        prefixMap,
+        settings,
+      ),
+    ]),
+  );
+  const credit = copyCredit(
+    [...byPost].map(([postId, list]) => {
+      const old = oldAssign.get(postId);
+      const pod = pods.get(postId);
+      const manual = old?.pod_source === "manual";
+      return {
+        postId,
+        createdTime: list.map((a) => a.created_time ?? "").sort()[0] ?? "",
+        codes: list.map((a) => codeOf.get(a.id) ?? null),
+        podId: manual ? old!.pod_id : pod && pod.source !== "era" ? podByCode(pod.podCode)!.id : null,
+        coPodId: manual ? old!.co_pod_id : pod?.partnerCode ? (podByCode(pod.partnerCode)?.id ?? null) : null,
+        open: !manual && !pod,
+      };
+    }),
+  );
+
   for (const [postId, list] of byPost) {
-    const pod = attributePod(
-      list.map((a) => ({ name: a.name, adsetName: a.adset_name, createdTime: a.created_time })),
-      prefixMap,
-      settings,
-    );
+    const pod = pods.get(postId) ?? null;
     const origin = [...list].sort((a, b) => (a.created_time ?? "").localeCompare(b.created_time ?? ""))[0]!;
     const parsed = parseAdName(origin.name);
     // Ad names rarely carry tags; the testing ad set's name usually does ("… | STATIC | Scarcity").
@@ -396,12 +428,15 @@ export async function attribute(db: D1Database) {
     const old = oldAssign.get(postId);
     const keepPod = old?.pod_source === "manual";
     const keepTags = old?.tags_source === "manual";
+    // A copy launched as a new post (landing-page tests) with nothing naming a pod takes the pod of the
+    // creative it copies, matched by ad code (owner, Dec 15).
+    const copied = !keepPod && !pod ? (credit.get(postId) ?? null) : null;
     const next: AssignmentRow = {
       post_id: postId,
-      pod_id: keepPod ? old!.pod_id : pod ? podByCode(pod.podCode)!.id : null,
-      pod_source: keepPod ? "manual" : (pod?.source ?? null),
+      pod_id: keepPod ? old!.pod_id : pod ? podByCode(pod.podCode)!.id : (copied?.podId ?? null),
+      pod_source: keepPod ? "manual" : (pod?.source ?? (copied ? "copy" : null)),
       // A partner named beside the pod in the ad set ("Shameer | Trybe | …") is credited too.
-      co_pod_id: keepPod ? old!.co_pod_id : pod?.partnerCode ? (podByCode(pod.partnerCode)?.id ?? null) : null,
+      co_pod_id: keepPod ? old!.co_pod_id : pod?.partnerCode ? (podByCode(pod.partnerCode)?.id ?? null) : (copied?.coPodId ?? null),
       angle: keepTags ? old!.angle : tags.angle,
       format: keepTags ? old!.format : tags.format,
       hook: keepTags ? old!.hook : tags.hook,
@@ -422,6 +457,8 @@ export async function attribute(db: D1Database) {
     );
   }
   await runBatched(db, stmts);
+  // Which ads are copies of a winner changed: the copy totals are recomputed once.
+  if (codesChanged) await bumpStats(db);
   await saveConcepts(db, ads, settings);
 }
 

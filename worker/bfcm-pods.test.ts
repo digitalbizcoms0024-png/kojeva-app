@@ -88,4 +88,12 @@ describe("BFCM ad sets judged like concepts (owner, Dec 2)", () => {
     const { daily, ads } = run(1, 25, 220, 2);
     expect(judgeBfcmAdset(daily, ads, false, "2026-11-26", T)).toEqual({ status: "hit", tier: "spend" });
   });
+
+  it("uses the same Breakthrough ($15k) and Super Breakthrough ($50k) as the pods (owner, Dec 13)", () => {
+    // 25 days at $640 = $16,000; at $2,200 = $55,000 (Caicos 040 spent $53.7k at ROAS 1.78).
+    const brk = run(1, 25, 640, 1.8);
+    expect(judgeBfcmAdset(brk.daily, brk.ads, false, "2026-11-26", T)).toEqual({ status: "hit", tier: "breakthrough" });
+    const sup = run(1, 25, 2200, 1.8);
+    expect(judgeBfcmAdset(sup.daily, sup.ads, false, "2026-11-26", T)).toEqual({ status: "hit", tier: "super_breakthrough" });
+  });
 });

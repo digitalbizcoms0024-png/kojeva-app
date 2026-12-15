@@ -4,6 +4,7 @@ import {
   ANGLES,
   CAMPAIGN_HINTS,
   FORMATS,
+  GROUPS,
   HOOKS,
   LANDING_PAGES,
   PODS,
@@ -198,4 +199,42 @@ export function suggestPodCode(
     if (key) return { podCode: legacyPrefixMap[key]!, reason: `from ${parsed.legacyPrefix} prefix` };
   }
   return null;
+}
+
+// "26 NOV 2026 | VIDEO | " put in front of the creative's file name at launch.
+const LAUNCH_PREFIX = /^\d{1,2}\s+[A-Z]{3}\s+\d{4}\s*\|\s*[A-Z]+\s*\|/i;
+// The creative tracker's number ("ADS-597"); one brief's hooks and iterations share it, so it is never enough alone.
+const TRACKER_CODE = /(?:^|[^a-z])ads-\d+/i;
+// Segments that end the creative's name: the launch suffixes and the pod part ("|  | Adrian | AI UGC | …").
+const TAIL = /^(?:|post id|kojeva)$/i;
+
+/**
+ * The creative's own name, for matching copies launched as new posts (owner, Dec 15: the same video
+ * re-uploaded into "LP Tests | …" ad sets to test landing pages gets a new video and post ID). It is the
+ * name without the launch date and type, the " - Copy" suffix, the file extension and everything from the
+ * first empty, "Post ID", "Kojeva" or pod/strategist segment on, lowercased; and only when it carries a
+ * tracker code ("ADS-597"), so plain names ("V1", "Static 3") never match. Hooks and iterations of one
+ * brief ("ADS-98_H1…", "ADS-98_H2…") keep their own names, so they stay apart.
+ *   "26 NOV 2026 | VIDEO | MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 |  | Adrian | AI UGC | …"
+ *   "MxA-1-AD123 - Combine Winning Ads (Greenscreen)-ADS-597 | Kojeva"  → the same code.
+ */
+export function adCode(raw: string): string | null {
+  let name = raw.trim().replace(COPY_PREFIX, "");
+  while (COPY_SUFFIX.test(name)) name = name.replace(COPY_SUFFIX, "");
+  name = name.replace(LAUNCH_PREFIX, "");
+  const stop = new Set(
+    GROUPS.flatMap((g) => [g.name, g.code, g.prefix ?? "", ...(g.members ?? [])]).filter(Boolean).map((w) => w.toLowerCase()),
+  );
+  const kept: string[] = [];
+  for (const seg of name.split("|").map((s) => s.trim())) {
+    if (TAIL.test(seg) || stop.has(seg.toLowerCase())) break;
+    kept.push(seg);
+  }
+  const code = kept
+    .join(" | ")
+    .replace(/\.(mp4|mov|m4v|jpe?g|png|webp|gif)$/i, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .trim();
+  return TRACKER_CODE.test(code) ? code : null;
 }
