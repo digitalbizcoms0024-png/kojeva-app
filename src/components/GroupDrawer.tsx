@@ -56,9 +56,9 @@ export function GroupDrawer({ spec, meta, onClose }: { spec: DrillSpec; meta: Me
                 <CpaValue value={cpa(tested)} target={t.targetCpa} warnMax={t.cpaWarnMax} /> · {money(tested.spendCents)} tested
               </p>
             )}
-            {pair && (
-              <a href={onCoverage ? "#/insights?tab=combos&rows=persona&cols=awareness" : "#/coverage"} className="link mt-1 inline-block text-sm">
-                {onCoverage ? "Hit rate of persona × awareness in Creative Insights →" : "Spend on this combination on the Coverage map →"}
+            {pair && onCoverage && (
+              <a href="#/insights?tab=combos&rows=persona&cols=awareness" className="link mt-1 inline-block text-sm">
+                Hit rate of persona × awareness in Creative Insights →
               </a>
             )}
           </div>
