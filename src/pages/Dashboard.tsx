@@ -2,14 +2,12 @@ import { useState, type ReactNode } from "react";
 import { POD_TEST_CAMPAIGNS_PARAM } from "../../shared/campaigns.ts";
 import { podActiveOn } from "../../shared/taxonomy.ts";
 import { Info, type TermId } from "../glossary.tsx";
-import type { CoverageResponse, MetaResponse, PodsResponse, RankingsResponse, TrendGrain, TrendsResponse } from "../../shared/api.ts";
+import type { MetaResponse, PodsResponse, RankingsResponse, TrendGrain, TrendsResponse } from "../../shared/api.ts";
 import { cpa, roas } from "../../shared/metrics.ts";
 import { qs, useApi } from "../api.ts";
 import { HeaderControls, previousPeriod, rangeLabel, shiftDay, type Range } from "../components/HeaderControls.tsx";
 import { PodLeaderboard } from "../components/PodLeaderboard.tsx";
 import { PodSpend } from "../components/PodSpend.tsx";
-import { AWARENESS } from "../../shared/taxonomy.ts";
-import { openDrill } from "../drill.ts";
 import { TrendCharts } from "../components/TrendCharts.tsx";
 import { CpaValue, Icon, PageHeader, PodChip, RoasValue, SectionTitle, Segmented, Select, Tag, Thumb, LoadError, Empty } from "../components/ui.tsx";
 import { int, money, pct, shortDate } from "../format.ts";
@@ -94,10 +92,7 @@ export function DashboardPage({ meta, range, setRange }: { meta: MetaResponse; r
 
         <PodLeaderboard data={pods.data} error={pods.error} retry={pods.retry} meta={meta} range={range} />
 
-        <div className="grid gap-10 lg:grid-cols-2">
-          <NewLaunches meta={meta} />
-          <CoverageGaps />
-        </div>
+        <NewLaunches meta={meta} />
 
         <TrendsSection meta={meta} range={range} />
 
@@ -278,82 +273,3 @@ function NewLaunches({ meta }: { meta: MetaResponse }) {
   );
 }
 
-/**
- * The thinnest persona × awareness cells on the Coverage Map over the last 30 days: nothing running
- * first (ones that have hit before at the top), then the least spend; two per persona at most. A row opens the cell.
- */
-function CoverageGaps() {
-  const { data, error, retry } = useApi<CoverageResponse>(`/api/coverage?${qs({ range: "month" })}`);
-  const gaps = data
-    ? data.personas
-        .flatMap((p) =>
-          Object.keys(AWARENESS).map((level) => {
-            const cell = data.cells.find((c) => c.personaId === p.id && c.awareness === level);
-            return { persona: p, level, spend: cell?.totals.spendCents ?? 0, ads: cell?.ads ?? 0, hits: cell?.hits ?? 0, concepts: cell?.concepts ?? 0 };
-          }),
-        )
-        .sort((a, b) => Number(a.ads > 0) - Number(b.ads > 0) || b.hits - a.hits || a.spend - b.spend)
-        // At most two per persona, so the list spans the map.
-        .filter((g, _, all) => all.filter((x) => x.persona.id === g.persona.id).indexOf(g) < 2)
-        .slice(0, 6)
-    : [];
-  const total = data?.totals.spendCents ?? 0;
-  const open = (g: (typeof gaps)[number]) =>
-    openDrill({
-      title: `${g.persona.name} × ${AWARENESS[g.level]}`,
-      range: "all",
-      filter: { persona: g.persona.id, awareness: g.level },
-      coverage: { range: "month", pod: "" },
-    });
-  return (
-    <section>
-      <SectionTitle
-        title={
-          <>
-            Coverage gaps <Info id="coverage" />
-          </>
-        }
-        right={
-          <a href="#/coverage" className="link inline-flex items-center gap-1 text-sm">
-            Coverage Map <Icon name="arrow" size={14} />
-          </a>
-        }
-      />
-      <LoadError error={error} retry={retry} what="coverage" loading={!data} rows={5} />
-      {data && data.personas.length === 0 && (
-        <p className="py-3 text-sm text-ink-3">
-          Confirm the persona list in{" "}
-          <a href="#/settings?tab=personas" className="link">
-            Settings
-          </a>{" "}
-          to see the gaps.
-        </p>
-      )}
-      {data && data.personas.length > 0 && (
-        <>
-          <p className="mb-1 text-sm text-ink-2">
-            {data.filled} of {data.defined} persona × awareness cells have running ads · last 30 days
-          </p>
-          <ul>
-            {gaps.map((g) => (
-              <li key={`${g.persona.id}:${g.level}`} className="border-b border-divider">
-                <button type="button" onClick={() => open(g)} className="flex w-full items-baseline gap-3 py-2.5 text-left hover:bg-surface">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-ink">{g.persona.name}</span>
-                    <span className="block text-xs text-ink-3">{AWARENESS[g.level]}</span>
-                  </span>
-                  <span className="shrink-0 text-right text-xs text-ink-2">
-                    {g.ads === 0 ? "Nothing running" : `${money(g.spend, { compact: true })} · ${pct(total ? g.spend / total : null, 1)} of spend`}
-                    <span className="block text-ink-3">
-                      {g.concepts === 0 ? "Never tested" : `${g.hits} hit${g.hits === 1 ? "" : "s"} from ${g.concepts} concept${g.concepts === 1 ? "" : "s"} before`}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-  )
-}

@@ -874,7 +874,6 @@ app.onError((err, c) => {
 export const WARM_PATHS = [
   "/api/rankings?range=month&sort=spend&limit=5",
   "/api/pods?range=month",
-  "/api/coverage?range=month",
   "/api/alerts?v=0",
   "/api/trends?range=month",
 ];
