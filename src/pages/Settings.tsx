@@ -998,11 +998,7 @@ function PersonasCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => vo
         title="Personas"
         right={
           <span>
-            Rows of the{" "}
-            <a href="#/coverage" className="link">
-              coverage map
-            </a>
-            . Claude places each ad in one, nightly.
+            Rows of the coverage map. Claude places each ad in one, nightly.
           </span>
         }
       />

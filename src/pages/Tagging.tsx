@@ -250,10 +250,7 @@ export function TaggingPage({ meta, onChanged, range }: { meta: MetaResponse; on
                 {map.data ? money(map.data.unplacedSpendCents, { compact: true }) : "…"}
               </div>
               <div className="mt-1 text-sm text-ink-3">
-                of spend not on the{" "}
-                <a href="#/coverage" className="link">
-                  coverage map
-                </a>
+                of spend not on the coverage map
                 {map.data && map.data.totals.spendCents > 0 ? ` (${pct(map.data.unplacedSpendCents / map.data.totals.spendCents, 0)})` : ""} · {rangeLabel(range).replace(/^(in the|of) /, "")} (the Coverage map's dates), ads with $50+
               </div>
             </div>

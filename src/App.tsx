@@ -26,14 +26,15 @@ import { GlossaryPage, setGlossaryTargets } from "./glossary.tsx";
 
 /** The menu in two groups: pages to read, and tools (To review only for people on the edit list). */
 type NavGroup = "analyse" | "do" | "settings";
-const NAV: { path: string; label: string; icon: IconName; group: NavGroup }[] = [
+/** `hidden`: still opens from its link, but left out of the menu (Coverage Map, owner Dec 19). */
+const NAV: { path: string; label: string; icon: IconName; group: NavGroup; hidden?: boolean }[] = [
   { path: "dashboard", label: "Dashboard", icon: "dashboard", group: "analyse" },
   { path: "pods", label: "Pods", icon: "pods", group: "analyse" },
   { path: "rankings", label: "Ad Rankings", icon: "rankings", group: "analyse" },
   { path: "swipe", label: "Ad Swipe", icon: "play", group: "analyse" },
   { path: "bfcm", label: "BFCM", icon: "tagging", group: "analyse" },
   { path: "insights", label: "Creative Insights", icon: "insights", group: "analyse" },
-  { path: "coverage", label: "Coverage Map", icon: "grid", group: "analyse" },
+  { path: "coverage", label: "Coverage Map", icon: "grid", group: "analyse", hidden: true },
   { path: "tagging", label: "To review", icon: "tagging", group: "do" },
   { path: "reports", label: "CS Reports", icon: "report", group: "do" },
   { path: "naming", label: "Naming Tool", icon: "naming", group: "do" },
@@ -228,7 +229,7 @@ export default function App() {
           {NAV_GROUPS.map(({ group, label }) => {
             // View-only people don't get the work pages; they can still open them by link.
             // View-only people don't get To review (they can't act on it); everyone gets the Naming Tool.
-            const items = NAV.filter((x) => x.group === group && (x.path !== "tagging" || !m || m.canEdit));
+            const items = NAV.filter((x) => x.group === group && !x.hidden && (x.path !== "tagging" || !m || m.canEdit));
             if (!items.length) return null;
             return (
               <div key={group} className={`flex flex-col gap-0.5 ${group === "analyse" ? "" : "mt-3"} ${group === "settings" ? "border-t border-divider pt-3" : ""}`}>

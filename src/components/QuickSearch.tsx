@@ -26,7 +26,6 @@ const PLACES: Item[] = [
   { id: "p:pods", label: "Pods", kind: "Page", href: "#/pods", keywords: "hit rate harris dhia shameer ali compare" },
   { id: "p:insights", label: "Creative Insights", kind: "Page", href: "#/insights", keywords: "angles formats hooks what works make more of" },
   { id: "p:combos", label: "Combinations heatmap", kind: "Creative Insights", href: "#/insights?tab=combos", keywords: "persona awareness angle format matrix" },
-  { id: "p:coverage", label: "Coverage Map", kind: "Page", href: "#/coverage", keywords: "persona awareness map gaps" },
   { id: "p:reports", label: "CS Reports", kind: "Page", href: "#/reports", keywords: "fortnightly report slack" },
   { id: "p:review", label: "To review", kind: "Page", href: "#/tagging", keywords: "needs tagging pod unassigned" },
   { id: "p:review-map", label: "Ads not on the coverage map", kind: "To review", href: "#/tagging?view=unplaced", keywords: "place persona awareness" },
@@ -117,9 +116,6 @@ function SearchPanel({ meta, onClose }: { meta: MetaResponse; onClose: () => voi
     () => [
       ...PLACES.filter((p) => p.id !== "p:review" || meta.canEdit),
       ...meta.pods.map((p) => ({ id: `pod:${p.id}`, label: p.name, kind: p.kind === "agency" ? "Agency" : "Pod", href: "#/pods", keywords: "pod" })),
-      ...meta.personas
-        .filter((p) => p.status === "active")
-        .map((p) => ({ id: `persona:${p.id}`, label: p.name, kind: "Persona", href: "#/coverage", keywords: `persona ${p.description}` })),
       ...(concepts.data?.rows ?? []).map((k) => ({
         id: `concept:${k.conceptId}`,
         label: k.label,
