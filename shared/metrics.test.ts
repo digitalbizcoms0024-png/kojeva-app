@@ -4,6 +4,7 @@ import {
   winnerTier,
   countTiers,
   ZERO_TIERS,
+  NEXT_TIER,
   type TierCounts,
   podScores,
   judgeTurnedOff,
@@ -271,6 +272,19 @@ describe("podScores", () => {
     expect([brk!.hitRate, sup!.hitRate, elite!.hitRate]).toEqual([per(6), per(10), per(15)].map((x) => expect.closeTo(x)));
   });
 
+  it("scores $500k Legends 25 and $1M Icons 40, and leaves every existing score as it was (owner, Dec 29)", () => {
+    // 1 winner in 100 decided, so neither reaches the cap.
+    const [legend, icon] = podScores([pod({ legend: 1 }, 100, 1000, 1), pod({ million: 1 }, 100, 1000, 1)], t);
+    const per = (points: number) => (points / 100 / t.scoreFullWinnerPoints) * t.scoreWeightHitRate;
+    expect([legend!.hitRate, icon!.hitRate]).toEqual([per(25), per(40)].map((x) => expect.closeTo(x)));
+    // A pod at full marks with today's tiers stays there: the new tiers only add points above $100k.
+    const full = pod({ kpi: 2, spend: 2, breakthrough: 1, super_breakthrough: 1 }, 6, 20000, 1.8);
+    expect(podScores([full], t)[0]!.score).toBe(100);
+    expect(podScores([{ ...full, tiers: { ...full.tiers, legend: 0, million: 0 } }], t)[0]!.score).toBe(100);
+    // The score never passes 100.
+    expect(podScores([pod({ million: 6 }, 6, 20000, 1.8)], t)[0]!.score).toBe(100);
+  });
+
   it("doesn't move a pod's winners points when another pod does better", () => {
     const alone = podScores([pod({ kpi: 1 }, 10, 1000, 1)], t)[0]!.hitRate;
     const beside = podScores([pod({ kpi: 1 }, 10, 1000, 1), pod({ breakthrough: 5 }, 10, 1000, 1)], t)[0]!.hitRate;
@@ -318,6 +332,19 @@ describe("winnerTier", () => {
     expect(winnerTier("hit", copies(120000, 1.2, 5000), t)).toBe("kpi");
     // Counted once, at its highest tier.
     expect(countTiers([winnerTier("hit", copies(100000, 1.6), t)])).toEqual({ ...ZERO_TIERS, elite: 1 });
+  });
+
+  it("adds $500k Legend and $1M Icon on the same rule (owner, Dec 29)", () => {
+    expect(winnerTier("hit", copies(499999, 1.6), t)).toBe("elite");
+    expect(winnerTier("hit", copies(500000, 1.6), t)).toBe("legend");
+    expect(winnerTier("hit", copies(999999, 1.6), t)).toBe("legend");
+    expect(winnerTier("hit", copies(1000000, 1.6), t)).toBe("million");
+    // A $1.2M winner that faded below ROAS 1.5 and over CPA $16 drops back to KPI winner.
+    expect(winnerTier("hit", copies(1200000, 1.2, 50000), t)).toBe("kpi");
+    expect(countTiers([winnerTier("hit", copies(1000000, 1.6), t)])).toEqual({ ...ZERO_TIERS, million: 1 });
+    expect(NEXT_TIER.elite).toBe("legend");
+    expect(NEXT_TIER.legend).toBe("million");
+    expect(NEXT_TIER.million).toBeUndefined();
   });
 
   it("counts CPA as near KPI too, and drops a winner that faded", () => {

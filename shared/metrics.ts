@@ -107,8 +107,12 @@ export interface Targets {
   breakthroughMinSpend: number;
   /** …a Super Breakthrough at this spend ($)… */
   superBreakthroughMinSpend: number;
-  /** …and a $100k Elite at this spend ($)… */
+  /** …a $100k Elite at this spend ($)… */
   eliteMinSpend: number;
+  /** …a $500k Legend at this spend ($)… */
+  legendMinSpend: number;
+  /** …and a $1M Icon at this spend ($)… */
+  millionMinSpend: number;
   /** …while still near KPI since launch: ROAS at least this… */
   tierHoldRoas: number;
   /** …or CPA at most this ($). */
@@ -142,6 +146,8 @@ export const DEFAULT_TARGETS: Targets = {
   breakthroughMinSpend: 15000,
   superBreakthroughMinSpend: 50000,
   eliteMinSpend: 100000,
+  legendMinSpend: 500000,
+  millionMinSpend: 1000000,
   tierHoldRoas: 1.5,
   tierHoldCpa: 16,
   freqTopMax: 1.15,
@@ -152,15 +158,16 @@ export const DEFAULT_TARGETS: Targets = {
  * Winner tiers (owner, Nov 10): a KPI winner is a concept that hit in testing (any hit, late hit or
  * call); it graduates to a Spend winner at `spendWinnerMinSpend` ($5,000), a Breakthrough at
  * `breakthroughMinSpend` ($15,000; $20,000 until Dec 13), a Super Breakthrough at
- * `superBreakthroughMinSpend` ($50,000) and a $100k Elite at `eliteMinSpend` ($100,000; owner, Dec 13),
+ * `superBreakthroughMinSpend` ($50,000), a $100k Elite at `eliteMinSpend` ($100,000; owner, Dec 13), a
+ * $500k Legend at `legendMinSpend` ($500,000) and a $1M Icon at `millionMinSpend` ($1,000,000; owner, Dec 29),
  * counting every copy of its creatives (scaling, cost cap,
  * graveyard), while still near KPI since launch on those copies: ROAS ≥ `tierHoldRoas` (1.5) or CPA ≤
  * `tierHoldCpa` ($16). Judged on totals since launch, so a winner that fades drops back a tier.
  */
-export type WinnerTier = "kpi" | "spend" | "breakthrough" | "super_breakthrough" | "elite";
+export type WinnerTier = "kpi" | "spend" | "breakthrough" | "super_breakthrough" | "elite" | "legend" | "million";
 
 /** Points per winner in the pod score's winners part. */
-export const TIER_POINTS: Record<WinnerTier, number> = { kpi: 1, spend: 3, breakthrough: 6, super_breakthrough: 10, elite: 15 };
+export const TIER_POINTS: Record<WinnerTier, number> = { kpi: 1, spend: 3, breakthrough: 6, super_breakthrough: 10, elite: 15, legend: 25, million: 40 };
 /** KPI winners alone earn at most this share of the winners part (owner, Nov 10): the rest needs scale. */
 export const KPI_ONLY_SHARE = 2 / 3;
 
@@ -170,15 +177,17 @@ export const TIER_LABELS: Record<WinnerTier, string> = {
   breakthrough: "Breakthrough",
   super_breakthrough: "Super Breakthrough",
   elite: "$100k Elite",
+  legend: "$500k Legend",
+  million: "$1M Icon",
 };
 /** Lowest to highest: the spend each tier needs, from the targets ($). */
 export function tierMinSpend(tier: WinnerTier, t: Targets): number {
-  return { kpi: 0, spend: t.spendWinnerMinSpend, breakthrough: t.breakthroughMinSpend, super_breakthrough: t.superBreakthroughMinSpend, elite: t.eliteMinSpend }[tier];
+  return { kpi: 0, spend: t.spendWinnerMinSpend, breakthrough: t.breakthroughMinSpend, super_breakthrough: t.superBreakthroughMinSpend, elite: t.eliteMinSpend, legend: t.legendMinSpend, million: t.millionMinSpend }[tier];
 }
 /** Highest first (leaderboard order). */
-export const TIERS_DESC: WinnerTier[] = ["elite", "super_breakthrough", "breakthrough", "spend", "kpi"];
+export const TIERS_DESC: WinnerTier[] = ["million", "legend", "elite", "super_breakthrough", "breakthrough", "spend", "kpi"];
 /** The tier a winner graduates to next, if any. */
-export const NEXT_TIER: Partial<Record<WinnerTier, WinnerTier>> = { kpi: "spend", spend: "breakthrough", breakthrough: "super_breakthrough", super_breakthrough: "elite" };
+export const NEXT_TIER: Partial<Record<WinnerTier, WinnerTier>> = { kpi: "spend", spend: "breakthrough", breakthrough: "super_breakthrough", super_breakthrough: "elite", elite: "legend", legend: "million" };
 
 /**
  * A concept's tier: null unless it won. `copies` is its totals since launch across every copy of its
@@ -197,7 +206,7 @@ export function winnerTier(status: HitStatus, copies: Totals | null, t: Targets)
 }
 
 export type TierCounts = Record<WinnerTier, number>;
-export const ZERO_TIERS: TierCounts = { kpi: 0, spend: 0, breakthrough: 0, super_breakthrough: 0, elite: 0 };
+export const ZERO_TIERS: TierCounts = { kpi: 0, spend: 0, breakthrough: 0, super_breakthrough: 0, elite: 0, legend: 0, million: 0 };
 
 export function countTiers(tiers: (WinnerTier | null)[]): TierCounts {
   const out = { ...ZERO_TIERS };
@@ -221,7 +230,7 @@ export interface PodScore {
 /**
  * The pod leaderboard's score, out of 100:
  * - winners (owner, Nov 10; replaced the plain hit rate): points per decided concept (KPI winner 1,
- *   Spend winner 3, Breakthrough 6, Super Breakthrough 10, $100k Elite 15) ÷ `scoreFullWinnerPoints` (0.6), × `scoreWeightHitRate`, capped
+ *   Spend winner 3, Breakthrough 6, Super Breakthrough 10, $100k Elite 15, $500k Legend 25, $1M Icon 40) ÷ `scoreFullWinnerPoints` (0.6), × `scoreWeightHitRate`, capped
  *   at that weight. KPI winners alone earn at most `KPI_ONLY_SHARE` (2/3) of it, so full points take
  *   winners that scaled. Measured against that standard, not the best pod, and scaled down by
  *   decided ÷ `scoreMinDecided` (5) below that many decided concepts;

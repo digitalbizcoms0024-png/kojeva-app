@@ -33,6 +33,7 @@ const ICONS = {
   trend: "M3 17l6-6 4 4 8-8M15 7h6v6",
   star: "M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z",
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3",
+  diamond: "M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18 3-18",
   help: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01",
 } as const;
 
@@ -463,23 +464,28 @@ const TIER_STYLE: Record<WinnerTier, { icon: IconName; className: string }> = {
   // Silver star and gold trophy (owner, Dec 13): metal fills with dark text, the same in both themes.
   super_breakthrough: { icon: "star", className: "border border-[var(--tier-silver-line)] bg-[var(--tier-silver)] text-[#201e1d]" },
   elite: { icon: "trophy", className: "border border-[var(--tier-gold-line)] bg-[var(--tier-gold)] text-[#201e1d]" },
+  // Platinum trophy and deep-blue diamond (owner, Dec 29), the same in both themes.
+  legend: { icon: "trophy", className: "border border-[var(--tier-platinum-line)] bg-[var(--tier-platinum)] text-[#201e1d]" },
+  million: { icon: "diamond", className: "border border-[var(--tier-diamond-line)] bg-[var(--tier-diamond)] text-white" },
 };
 
 /**
  * A scaled winner's icon beside its count (leaderboards): Spend trend, Breakthrough star, Super Breakthrough
- * silver star, $100k Elite gold trophy (owner, Dec 13). KPI winners have none. Always next to the tier's name.
+ * silver star, $100k Elite gold trophy (owner, Dec 13), $500k Legend platinum trophy, $1M Icon blue diamond (Dec 29). KPI winners have none. Always next to the tier's name.
  */
 export function TierIcon({ tier, size = 13 }: { tier: WinnerTier; size?: number }) {
   if (tier === "kpi") return null;
   if (tier === "super_breakthrough") return <Icon name="star" size={size} fill="var(--tier-silver)" className="text-[var(--tier-silver-line)]" />;
   if (tier === "elite") return <Icon name="trophy" size={size} fill="var(--tier-gold)" className="text-[var(--tier-gold-line)]" />;
+  if (tier === "legend") return <Icon name="trophy" size={size} fill="var(--tier-platinum)" className="text-[var(--tier-platinum-line)]" />;
+  if (tier === "million") return <Icon name="diamond" size={size} fill="var(--tier-diamond)" className="text-[var(--tier-diamond-line)]" />;
   return <Icon name={tier === "spend" ? "trend" : "star"} size={size} />;
 }
 
 /** A winner tier as a small labelled chip (with a count on the leaderboard). Icon + words: never color alone. */
 export function TierBadge({ tier, count, short = false }: { tier: WinnerTier; count?: number; short?: boolean }) {
   const s = TIER_STYLE[tier];
-  const label = short ? { kpi: "KPI", spend: "Spend", breakthrough: "Breakthrough", super_breakthrough: "Super Breakthrough", elite: "$100k Elite" }[tier] : TIER_LABELS[tier];
+  const label = short ? { kpi: "KPI", spend: "Spend", breakthrough: "Breakthrough", super_breakthrough: "Super Breakthrough", elite: "$100k Elite", legend: "$500k Legend", million: "$1M Icon" }[tier] : TIER_LABELS[tier];
   return (
     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${s.className}`}>
       <Icon name={s.icon} size={12} />

@@ -33,11 +33,15 @@
   --pod-agency: #7d7979;
   --chart-bar: #bab6b6;
   --chart-line: #201e1d;
-  /* Winner tier metals (Super Breakthrough, $100k Elite): fills with dark text, unchanged in dark mode. */
+  /* Winner tier metals (Super Breakthrough, $100k Elite, $500k Legend; $1M Icon is a blue diamond with white text), unchanged in dark mode. */
   --tier-silver: #c9ced4;
   --tier-silver-line: #7f868e;
   --tier-gold: #e5b53a;
   --tier-gold-line: #9a7208;
+  --tier-platinum: #d7d0ee;
+  --tier-platinum-line: #6a5fa6;
+  --tier-diamond: #1f4fc4;
+  --tier-diamond-line: #12317f;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

@@ -340,6 +340,8 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
   const [tierBreak, setTierBreak] = useState(String(t.breakthroughMinSpend));
   const [tierSuper, setTierSuper] = useState(String(t.superBreakthroughMinSpend));
   const [tierElite, setTierElite] = useState(String(t.eliteMinSpend));
+  const [tierLegend, setTierLegend] = useState(String(t.legendMinSpend));
+  const [tierMillion, setTierMillion] = useState(String(t.millionMinSpend));
   const [tierRoas, setTierRoas] = useState(String(t.tierHoldRoas));
   const [tierCpa, setTierCpa] = useState(String(t.tierHoldCpa));
   const [minDecided, setMinDecided] = useState(String(t.scoreMinDecided));
@@ -372,6 +374,8 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
           breakthroughMinSpend: Number(tierBreak),
           superBreakthroughMinSpend: Number(tierSuper),
           eliteMinSpend: Number(tierElite),
+          legendMinSpend: Number(tierLegend),
+          millionMinSpend: Number(tierMillion),
           tierHoldRoas: Number(tierRoas),
           tierHoldCpa: Number(tierCpa),
           scoreMinDecided: Number(minDecided),
@@ -520,11 +524,11 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
       </div>
       <h3 className="mt-6 mb-1 font-extrabold text-ink">Winner tiers</h3>
       <p className="mb-3 max-w-[90ch] text-sm text-ink-3">
-        A concept that hits in testing is a KPI winner. It becomes a Spend winner, then a Breakthrough, a Super Breakthrough and a $100k Elite, once every copy of its creatives
-        (scaling, cost cap, graveyard and its test) has spent these amounts since launch while still near KPI: ROAS at least the first number
+        A concept that hits in testing is a KPI winner. It becomes a Spend winner, then a Breakthrough, a Super Breakthrough, a $100k Elite, a $500k Legend and a $1M Icon, once every copy of its creatives
+        (scaling, cost cap, graveyard, landing-page tests and its test) has spent these amounts since launch while still near KPI: ROAS at least the first number
         or CPA at most the second. Judged on totals since launch, so a winner that fades drops back a tier.
       </p>
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-4 lg:grid-cols-4">
         <Labeled label="Spend winner from ($)">
           <input id="t-tspend" type="number" min="1" step="500" value={tierSpend} onChange={(e) => setTierSpend(e.target.value)} className={field} disabled={!meta.canEdit} />
         </Labeled>
@@ -536,6 +540,12 @@ function TargetsCard({ meta, onSaved }: { meta: MetaResponse; onSaved: () => voi
         </Labeled>
         <Labeled label="$100k Elite from ($)">
           <input id="t-telite" type="number" min="1" step="10000" value={tierElite} onChange={(e) => setTierElite(e.target.value)} className={field} disabled={!meta.canEdit} />
+        </Labeled>
+        <Labeled label="$500k Legend from ($)">
+          <input id="t-tlegend" type="number" min="1" step="50000" value={tierLegend} onChange={(e) => setTierLegend(e.target.value)} className={field} disabled={!meta.canEdit} />
+        </Labeled>
+        <Labeled label="$1M Icon from ($)">
+          <input id="t-tmillion" type="number" min="1" step="100000" value={tierMillion} onChange={(e) => setTierMillion(e.target.value)} className={field} disabled={!meta.canEdit} />
         </Labeled>
         <Labeled label="…while ROAS at least">
           <input id="t-troas" type="number" min="0.1" step="0.05" value={tierRoas} onChange={(e) => setTierRoas(e.target.value)} className={field} disabled={!meta.canEdit} />

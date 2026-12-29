@@ -323,6 +323,8 @@ export function ConceptsTable({
               options={[
                 { value: "", label: "All" },
                 { value: "hits", label: "Hits & late hits" },
+                { value: "million", label: "$1M Icons" },
+                { value: "legend", label: "$500k Legends" },
                 { value: "elite", label: "$100k Elites" },
                 { value: "super_breakthrough", label: "Super Breakthroughs" },
                 { value: "breakthrough", label: "Breakthroughs" },

@@ -221,7 +221,7 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
   const csv = () =>
     downloadCsv(
       `bfcm-by-pod-${win[0]}-${win[1]}.csv`,
-      ["Group", "Score", "KPI winners", "Spend winners", "Breakthroughs", "Super Breakthroughs", "$100k Elites", "Hits", "Decided", "Hit rate", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
+      ["Group", "Score", "KPI winners", "Spend winners", "Breakthroughs", "Super Breakthroughs", "$100k Elites", "$500k Legends", "$1M Icons", "Hits", "Decided", "Hit rate", "Live ads", "Spend", "Share", "Purchases", "CPA", "ROAS"],
       groups.map((g) => [
         g.name,
         Math.round(g.score.score),
@@ -230,6 +230,8 @@ function PodBoard({ adsets, win, t, viewLabel }: { adsets: BfcmAdset[]; win: [st
         g.tiers.breakthrough,
         g.tiers.super_breakthrough,
         g.tiers.elite,
+        g.tiers.legend,
+        g.tiers.million,
         g.hits,
         g.hits + g.misses,
         g.hits + g.misses ? (g.hits / (g.hits + g.misses)).toFixed(3) : null,
