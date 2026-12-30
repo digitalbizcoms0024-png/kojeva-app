@@ -65,7 +65,9 @@ Totals for a post = sum over **all its copies** (every ad sharing the post ID).
   ad once) has spent
   `spendWinnerMinSpend` ($5,000) since launch, to a **Breakthrough** at `breakthroughMinSpend` ($15,000;
   $20,000 until Dec 13, migration 0037), a **Super Breakthrough** (silver star) at `superBreakthroughMinSpend`
-  ($50,000) and a **$100k Elite** (gold trophy) at `eliteMinSpend` ($100,000; owner, Dec 13), while still near KPI on those copies since launch: ROAS ≥ `tierHoldRoas` (1.5) or CPA ≤ `tierHoldCpa` ($16).
+  ($50,000), a **$100k Elite** (gold trophy) at `eliteMinSpend` ($100,000; owner, Dec 13), a **$500k Legend**
+  (platinum trophy) at `legendMinSpend` ($500,000) and a **$1M Icon** (deep-blue diamond) at `millionMinSpend`
+  ($1,000,000; owner, Dec 29; existing winners and scores unchanged by adding them), while still near KPI on those copies since launch: ROAS ≥ `tierHoldRoas` (1.5) or CPA ≤ `tierHoldCpa` ($16).
   Judged on totals since launch, so a winner that fades drops back a tier (owner, Nov 10). A Super hit (call)
   is at least a Spend winner. A winner counts once, at its highest tier (a Spend winner is no longer counted
   as a KPI winner). A concept that missed is a **Loser** (status `miss`, shown "✕ Loser").
@@ -77,7 +79,7 @@ Totals for a post = sum over **all its copies** (every ad sharing the post ID).
 - **Pod score** (Dashboard leaderboard order; `podScores` in `shared/metrics.ts`), out of 100, weights in
   Settings → Targets (live: 50 / 20 / 30):
   - **Winners** (`scoreWeightHitRate`; replaced the plain hit rate Nov 10): points per decided concept, KPI
-    winner 1, Spend winner 3, Breakthrough 6, Super Breakthrough 10, $100k Elite 15 (`TIER_POINTS`), ÷ `scoreFullWinnerPoints` (0.6) × the weight,
+    winner 1, Spend winner 3, Breakthrough 6, Super Breakthrough 10, $100k Elite 15, $500k Legend 25, $1M Icon 40 (`TIER_POINTS`), ÷ `scoreFullWinnerPoints` (0.6) × the weight,
     capped at the weight. KPI winners alone earn at most 2/3 of it (`KPI_ONLY_SHARE`), so full points take
     winners that scaled (owner: 3/9 all KPI must count less than 3/9 with a Breakthrough and a Spend winner).
     × decided ÷ `scoreMinDecided` (5) below 5 decided concepts.
