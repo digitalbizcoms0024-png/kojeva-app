@@ -8,7 +8,7 @@ import { PodChip, SectionTitle, TierBadge } from "./ui.tsx";
 
 /**
  * Winners on their way to the next tier (owner, Nov 10): spend across all copies against the next
- * tier's spend, and whether they're still near KPI since launch. Closest first, up to 6.
+ * tier's spend, and whether they're still near KPI since launch. Up to 6: those near KPI first, closest first.
  */
 export function Graduating({ concepts, targets, podIds }: { concepts: ConceptResult[]; targets: Targets; podIds: string[] }) {
   const rows = concepts
@@ -22,7 +22,10 @@ export function Graduating({ concepts, targets, podIds }: { concepts: ConceptRes
       return { k, next, goal, progress: Math.min(1, k.copies!.spendCents / goal), r, c, near };
     })
     .filter((x) => x.progress >= 0.25)
-    .sort((a, b) => b.progress - a.progress)
+    // Those that can graduate (near KPI) first, then the ones held back by ROAS/CPA, each by progress:
+    // blocked concepts past their spend read 100% and used to push real candidates off the list when
+    // former pods were shown (owner, Dec 31: Reaction Greenscreen on its way to $500k disappeared).
+    .sort((a, b) => Number(b.near) - Number(a.near) || b.progress - a.progress)
     .slice(0, 6);
   if (!rows.length) return null;
   return (
